@@ -1,0 +1,99 @@
+# Architecture Decisions
+
+A short log of decisions and why they were made. Add a new entry instead of editing an old
+one; if a decision is reversed, mark the old one **Superseded** and link the new one.
+
+Format: context → decision → consequences.
+
+---
+
+## ADR-001 — Plain Python, standard library first
+
+**Status:** Accepted
+
+**Context:** Hardware is limited (8 GB RAM) and the project is meant to be understood and
+maintained by me. Frameworks hide what is happening and add many dependencies.
+
+**Decision:** Use plain Python. Add a third-party package only when it clearly saves work
+(expected: `numpy`, one embedding client, `python-dotenv`). No LangChain,
+LlamaIndex, or similar frameworks.
+
+**Consequences:** Slightly more code to write; much easier to debug, test, and reason about.
+
+---
+
+## ADR-002 — SQLite + NumPy instead of a vector database
+
+**Status:** Proposed (confirm in Phase 3)
+
+**Context:** The knowledge base will hold hundreds to low tens of thousands of chunks.
+
+**Decision:** Store chunks, metadata, and vectors in SQLite (vectors as float32 BLOBs).
+Search by loading vectors into NumPy and computing dot products on normalized vectors.
+
+**Consequences:** One file, no server, easy to inspect and back up. Brute-force search stays
+in milliseconds at this scale. Revisit only if search becomes measurably slow.
+
+---
+
+## ADR-003 — Embedding provider
+
+**Status:** **Open — decide before Phase 3**
+
+**Context:** The data is my personal life: background, goals, decisions. Two realistic options:
+
+| Option                     | Pros                                           | Cons                                                         |
+|----------------------------|------------------------------------------------|--------------------------------------------------------------|
+| Gemini API (free tier)     | strong quality, no local compute                | data leaves my machine; free-tier terms may allow Google to use it; rate limits; needs internet |
+| Local via Ollama (e.g. `nomic-embed-text`, `embeddinggemma`) | private, free, offline, small (< 1 GB RAM) | somewhat lower quality; slower on large batches |
+
+Small embedding models run comfortably on CPU with my hardware — "local is not practical"
+applies to large LLMs, not to embedding models.
+
+**Decision:** _pending_. Before deciding: read the current Gemini API data-use terms for the
+free tier, and confirm the current model names and supported dimensions for both options.
+
+**Consequences (either way):** The provider sits behind `EmbeddingProvider`; switching later
+means re-embedding all chunks, which is cheap at this scale.
+
+---
+
+## ADR-004 — Every vector records the model that produced it
+
+**Status:** Accepted
+
+**Context:** Vectors from different models or dimensions cannot be compared. Mixing them gives
+plausible-looking but meaningless results.
+
+**Decision:** Store `embedding_model` and `dimensions` with every vector. Retrieval only
+compares a query against vectors from the same model; otherwise it fails loudly.
+
+**Consequences:** Provider swaps are safe; the system can tell which chunks need re-embedding.
+
+---
+
+## ADR-005 — Stable chunk IDs and content hashes
+
+**Status:** Accepted
+
+**Context:** If chunk IDs change on every run, stored vectors become orphaned and everything is
+re-embedded. Later phases (updates, duplicates, conflicts) also need to track chunks over time.
+
+**Decision:** `chunk_id` is derived from document ID + heading path + index. `content_hash`
+is SHA-256 of the chunk text. Same ID + same hash ⇒ skip embedding.
+
+**Consequences:** Incremental updates and duplicate detection come almost for free.
+
+---
+
+## ADR-006 — Retrieval quality is measured, not eyeballed
+
+**Status:** Accepted
+
+**Context:** Without a benchmark there is no way to know whether a chunking or model change
+improved or harmed retrieval.
+
+**Decision:** Maintain an evaluation set of real questions with expected chunk IDs, and report
+hit rate @5 after every relevant change.
+
+**Consequences:** Small upfront effort; all later tuning becomes evidence-based.

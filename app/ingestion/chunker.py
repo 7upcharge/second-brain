@@ -1,0 +1,171 @@
+"""
+Markdown chunker module.
+Splits cleaned Markdown text into section-aware chunks with metadata suitable for semantic retrieval.
+"""
+
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import re
+from typing import Dict, List, Any
+import uuid
+
+
+def extract_sections(text: str) -> List[Dict[str, str]]:
+    """
+    Parses Markdown text into section blocks based on headings (#, ##, ###, etc.).
+    Returns a list of dicts with keys: 'section', 'content'.
+    """
+    lines = text.split("\n")
+    sections = []
+    
+    current_section = "General"
+    current_lines = []
+    
+    # Heading regex matching # Header, ## Header, etc.
+    heading_pattern = re.compile(r'^(#{1,6})\s+(.+)$')
+    
+    for line in lines:
+        match = heading_pattern.match(line.strip())
+        if match:
+            # Save previous accumulated section if it has content
+            content_str = "\n".join(current_lines).strip()
+            if content_str:
+                sections.append({
+                    "section": current_section,
+                    "content": content_str
+                })
+                current_lines = []
+            
+            # Clean heading title (strip trailing formatting if any)
+            heading_title = match.group(2).strip()
+            # Strip markdown inline links or bolding in headings if present
+            heading_title = re.sub(r'[*_`]', '', heading_title)
+            current_section = heading_title
+            current_lines.append(line)
+        else:
+            current_lines.append(line)
+            
+    # Flush remaining content
+    content_str = "\n".join(current_lines).strip()
+    if content_str:
+        sections.append({
+            "section": current_section,
+            "content": content_str
+        })
+        
+    return sections
+
+
+def split_text_by_size(text: str, max_chars: int = 1200, overlap_chars: int = 200) -> List[str]:
+    """
+    Splits long section content into sub-chunks based on max character size and overlap,
+    preferring paragraph breaks (\\n\\n) or line breaks (\\n).
+    """
+    if len(text) <= max_chars:
+        return [text]
+        
+    paragraphs = text.split("\n\n")
+    chunks = []
+    current_chunk = []
+    current_length = 0
+    
+    for para in paragraphs:
+        para_len = len(para)
+        
+        # If single paragraph exceeds max_chars, split by lines
+        if para_len > max_chars:
+            if current_chunk:
+                chunks.append("\n\n".join(current_chunk).strip())
+                current_chunk = []
+                current_length = 0
+                
+            lines = para.split("\n")
+            sub_chunk = []
+            sub_len = 0
+            for line in lines:
+                if sub_len + len(line) > max_chars and sub_chunk:
+                    chunks.append("\n".join(sub_chunk).strip())
+                    # Keep overlap from end of sub_chunk
+                    overlap_text = "\n".join(sub_chunk)[-overlap_chars:]
+                    sub_chunk = [overlap_text, line] if overlap_text else [line]
+                    sub_len = sum(len(l) for l in sub_chunk)
+                else:
+                    sub_chunk.append(line)
+                    sub_len += len(line) + 1
+            if sub_chunk:
+                chunks.append("\n".join(sub_chunk).strip())
+        elif current_length + para_len + 2 > max_chars and current_chunk:
+            chunks.append("\n\n".join(current_chunk).strip())
+            # Overlap: keep the last paragraph if small enough
+            last_para = current_chunk[-1]
+            if len(last_para) < overlap_chars:
+                current_chunk = [last_para, para]
+                current_length = len(last_para) + len(para) + 2
+            else:
+                current_chunk = [para]
+                current_length = para_len
+        else:
+            current_chunk.append(para)
+            current_length += para_len + 2
+            
+    if current_chunk:
+        chunks.append("\n\n".join(current_chunk).strip())
+        
+    return chunks
+
+
+def chunk_document(
+    cleaned_text: str,
+    source_path: str,
+    max_chunk_chars: int = 1200,
+    overlap_chars: int = 200
+) -> List[Dict[str, Any]]:
+    """
+    Chunks cleaned Markdown text into section-aware chunks with required metadata:
+    - chunk_id
+    - source
+    - file_name
+    - file_type
+    - section
+    - chunk_index
+    - created_at
+    - content
+    """
+    norm_path = Path(source_path)
+    file_name = norm_path.name
+    rel_source = str(norm_path).replace("\\", "/")
+    
+    sections = extract_sections(cleaned_text)
+    chunks = []
+    chunk_index = 0
+    created_at = datetime.now(timezone.utc).isoformat()
+    
+    for section_block in sections:
+        section_name = section_block["section"]
+        raw_content = section_block["content"]
+        
+        # Split block if too large
+        sub_texts = split_text_by_size(raw_content, max_chars=max_chunk_chars, overlap_chars=overlap_chars)
+        
+        for sub_text in sub_texts:
+            if not sub_text.strip():
+                continue
+                
+            chunk_id = f"{norm_path.stem}_{chunk_index:04d}_{uuid.uuid4().hex[:8]}"
+            
+            chunk_item = {
+                "chunk_id": chunk_id,
+                "source": rel_source,
+                "file_name": file_name,
+                "file_type": "markdown",
+                "section": section_name,
+                "chunk_index": chunk_index,
+                "created_at": created_at,
+                "content": sub_text
+            }
+            
+            chunks.append(chunk_item)
+            chunk_index += 1
+            
+    return chunks
