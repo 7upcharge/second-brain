@@ -59,7 +59,7 @@ record it in `docs/DECISIONS.md`.
 
 | Field          | Type        | Notes                                                        |
 |----------------|-------------|--------------------------------------------------------------|
-| `chunk_id`     | str         | **stable**: derived from document ID + section path + index  |
+| `chunk_id`     | str         | **stable**: document ID + section path + index within section |
 | `document_id`  | str         | stable ID of the source document                             |
 | `source_path`  | str         | relative path under `data/documents/`                        |
 | `heading_path` | list[str]   | e.g. `["Career", "Goals"]`                                   |

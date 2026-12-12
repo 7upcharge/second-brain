@@ -4,11 +4,12 @@ Splits cleaned Markdown text into section-aware chunks with metadata suitable fo
 """
 
 from datetime import datetime, timezone
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
 from typing import Dict, List, Any
-import uuid
 
 
 def extract_sections(text: str) -> List[Dict[str, str]]:
@@ -115,6 +116,16 @@ def split_text_by_size(text: str, max_chars: int = 1200, overlap_chars: int = 20
     return chunks
 
 
+def build_chunk_id(source: str, section: str, section_chunk_index: int) -> str:
+    """
+    Builds a chunk ID that is identical on every run for the same source, section and position.
+    The index counts chunks within the section, so edits elsewhere in the document do not change it.
+    """
+    key = json.dumps([source, section, section_chunk_index], ensure_ascii=False)
+    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+    return f"{Path(source).stem}_{digest}"
+
+
 def chunk_document(
     cleaned_text: str,
     source_path: str,
@@ -139,6 +150,8 @@ def chunk_document(
     sections = extract_sections(cleaned_text)
     chunks = []
     chunk_index = 0
+    # Sections sharing a heading share a counter, so their chunk IDs stay unique
+    section_counts: Dict[str, int] = {}
     created_at = datetime.now(timezone.utc).isoformat()
     
     for section_block in sections:
@@ -152,7 +165,9 @@ def chunk_document(
             if not sub_text.strip():
                 continue
                 
-            chunk_id = f"{norm_path.stem}_{chunk_index:04d}_{uuid.uuid4().hex[:8]}"
+            section_chunk_index = section_counts.get(section_name, 0)
+            section_counts[section_name] = section_chunk_index + 1
+            chunk_id = build_chunk_id(rel_source, section_name, section_chunk_index)
             
             chunk_item = {
                 "chunk_id": chunk_id,

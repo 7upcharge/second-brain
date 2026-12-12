@@ -22,7 +22,7 @@ Goal: Markdown documents become clean, meaningful chunks with metadata.
 - [x] `chunker.py` — split by headings, split large sections by size
 - [x] `pipeline.py` + `run_ingestion.py` — write `data/processed/<doc>.json`
 - [x] Basic tests with made-up content
-- [ ] Stable `chunk_id` (today it contains a random part, so it changes on every run)
+- [x] Stable `chunk_id` — same source, section and position give the same ID on every run
 - [ ] `content_hash` per chunk (SHA-256 of the content)
 - [ ] `heading_path` per chunk (today only the nearest heading is kept)
 - [ ] Ignore `#` lines inside fenced code blocks when detecting headings

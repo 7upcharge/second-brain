@@ -97,3 +97,21 @@ improved or harmed retrieval.
 hit rate @5 after every relevant change.
 
 **Consequences:** Small upfront effort; all later tuning becomes evidence-based.
+
+---
+
+## ADR-007 — Chunk ID index counts within the section
+
+**Status:** Accepted (refines ADR-005)
+
+**Context:** ADR-005 derives `chunk_id` from document ID + heading path + index. If the index
+counted across the whole document, adding one section at the top would change every later ID
+and force needless re-embedding.
+
+**Decision:** The index counts chunks within a section; sections with the same heading share one
+counter. The ID is the file stem plus 16 hex characters of the SHA-256 of
+`[source path, section, index]`. Until `heading_path` exists, the nearest heading is the section.
+
+**Consequences:** Editing one section leaves the IDs of other sections unchanged, unless they
+share its heading. Moving or renaming a file, or renaming a heading, gives new IDs. Adding
+`heading_path` will change IDs once; that must happen before vectors are stored.

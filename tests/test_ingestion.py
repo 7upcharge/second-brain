@@ -56,6 +56,37 @@ class TestDocumentIngestion(unittest.TestCase):
             self.assertIsInstance(chunk["section"], str)
             self.assertIsInstance(chunk["created_at"], str)
 
+    def chunk_ids(self, text, source="data/documents/test.md"):
+        return [c["chunk_id"] for c in chunk_document(text, source_path=source)]
+
+    def test_chunk_ids_are_identical_across_runs(self):
+        text = "# Garden\nPlant tomatoes.\n\n## Tools\nBuy a spade."
+        ids = self.chunk_ids(text)
+        self.assertEqual(ids, self.chunk_ids(text))
+        # Fixed value: fails if the ID scheme changes, which would orphan stored vectors
+        self.assertEqual(ids[0], "test_d6aceaf7a9c19a68")
+
+    def test_chunk_ids_are_unique_within_document(self):
+        long_section = "# Log\n" + "\n\n".join(f"Entry {i} " + "x" * 400 for i in range(10))
+        text = long_section + "\n\n# Notes\nFirst.\n\n# Notes\nSecond."
+        ids = self.chunk_ids(text)
+        self.assertGreater(len(ids), 4)
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_chunk_ids_survive_edits_in_other_sections(self):
+        before = self.chunk_ids("# Garden\nPlant tomatoes.\n\n# Tools\nBuy a spade.")
+        after = self.chunk_ids(
+            "# Weather\nSunny.\n\n# Garden\nPlant beans.\n\n# Tools\nBuy a spade."
+        )
+        self.assertEqual(after[1:], before)
+
+    def test_chunk_ids_differ_between_folders(self):
+        text = "# Garden\nPlant tomatoes."
+        self.assertNotEqual(
+            self.chunk_ids(text, "data/documents/a/notes.md"),
+            self.chunk_ids(text, "data/documents/b/notes.md"),
+        )
+
     def test_pipeline_ingestion(self):
         with tempfile.TemporaryDirectory() as tmp:
             docs_dir = Path(tmp) / "data" / "documents"
