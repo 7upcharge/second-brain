@@ -58,10 +58,15 @@ class IngestionPipeline:
     def save_chunks(self, file_path: Path, chunks: List[Dict[str, Any]]) -> Path:
         """
         Saves chunks to a JSON file inside the output directory.
+        The folder structure under docs_dir is mirrored, so two documents with the
+        same file name in different folders get different output files.
         """
-        self.output_dir.mkdir(parents=True, exist_ok=True)
-        out_filename = f"{file_path.stem}.json"
-        out_path = self.output_dir / out_filename
+        try:
+            relative = file_path.relative_to(self.docs_dir)
+        except ValueError:
+            relative = Path(file_path.name)
+        out_path = self.output_dir / relative.with_suffix(".json")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
 
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(chunks, f, indent=2, ensure_ascii=False)

@@ -27,7 +27,7 @@ Goal: Markdown documents become clean, meaningful chunks with metadata.
 - [x] `heading_path` per chunk; chunk IDs now use the full path (ADR-008)
 - [x] Ignore `#` lines inside fenced code blocks when detecting headings
 - [x] Skip chunks that contain only a heading (ADR-009)
-- [ ] Two documents with the same file name in different folders must not overwrite each other
+- [x] Two documents with the same file name in different folders must not overwrite each other (output mirrors the folder layout)
 - [ ] Replace `print` with `logging` in `app/`; clear errors for unreadable files
 - [ ] Edge-case tests: empty file, no headings, very long paragraph
 - [ ] Bring field names in `docs/ARCHITECTURE.md` in line with the code

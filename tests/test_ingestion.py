@@ -172,6 +172,22 @@ class TestDocumentIngestion(unittest.TestCase):
         self.assertEqual(chunks[0]["source"], "data/documents/sample.md")
         self.assertIn("weather app", chunks[0]["content"])
 
+    def test_same_file_name_in_different_folders_does_not_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            docs_dir = Path(tmp) / "data" / "documents"
+            output_dir = Path(tmp) / "data" / "processed"
+            for folder, text in (("work", "# Plans\nShip the app."), ("home", "# Plans\nPaint the fence.")):
+                (docs_dir / folder).mkdir(parents=True)
+                (docs_dir / folder / "notes.md").write_text(text, encoding="utf-8")
+
+            summary = IngestionPipeline(docs_dir=str(docs_dir), output_dir=str(output_dir)).run()
+
+            self.assertEqual(summary["processed_files"], 2)
+            work = json.loads((output_dir / "work" / "notes.json").read_text(encoding="utf-8"))
+            home = json.loads((output_dir / "home" / "notes.json").read_text(encoding="utf-8"))
+        self.assertIn("Ship the app", work[0]["content"])
+        self.assertIn("Paint the fence", home[0]["content"])
+
 
 if __name__ == "__main__":
     unittest.main()

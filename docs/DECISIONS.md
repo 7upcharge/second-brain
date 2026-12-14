@@ -150,3 +150,18 @@ invariant 5 (embed text with its heading path) puts it back into the embedded te
 
 **Consequences:** Fewer, more useful chunks. A document made only of headings gives no chunks.
 Fenced code counts as body text, so a section holding only a code block is kept.
+
+---
+
+## ADR-010 — Processed JSON mirrors the document folder layout
+
+**Status:** Accepted
+
+**Context:** Output was named `<file stem>.json` in one flat folder, so `work/notes.md` and
+`home/notes.md` wrote to the same `notes.json` and the second silently replaced the first.
+
+**Decision:** The output path is the document's path under `docs_dir` with the suffix changed to
+`.json` (`work/notes.md` → `processed/work/notes.json`). Top-level files keep their old output path.
+
+**Consequences:** No name collisions are possible, and no name-mangling scheme is needed.
+Old flat output for documents that sit in sub-folders becomes stale and can be deleted.
