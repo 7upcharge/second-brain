@@ -9,7 +9,36 @@ import json
 import os
 from pathlib import Path
 import re
-from typing import Dict, List, Any, Tuple
+from typing import Dict, List, Any, Optional, Tuple
+
+
+FENCE_PATTERN = re.compile(r'^(`{3,}|~{3,})')
+
+
+def read_fence(line: str) -> Optional[str]:
+    """
+    Returns the fence run (e.g. "```" or "~~~~") if the line starts a fenced code block,
+    otherwise None. Up to three spaces of indentation are allowed, as in CommonMark.
+    """
+    stripped = line.lstrip(" ")
+    if len(line) - len(stripped) > 3:
+        return None
+    match = FENCE_PATTERN.match(stripped)
+    return match.group(1) if match else None
+
+
+def is_closing_fence(line: str, open_fence: str) -> bool:
+    """
+    A code block closes on a line made only of the same fence character,
+    at least as long as the opening fence.
+    """
+    fence = read_fence(line)
+    return (
+        fence is not None
+        and fence[0] == open_fence[0]
+        and len(fence) >= len(open_fence)
+        and line.strip() == fence
+    )
 
 
 def extract_sections(text: str) -> List[Dict[str, Any]]:
@@ -29,9 +58,20 @@ def extract_sections(text: str) -> List[Dict[str, Any]]:
     
     # Heading regex matching # Header, ## Header, etc.
     heading_pattern = re.compile(r'^(#{1,6})\s+(.+)$')
-    
+    # Fence that opened the current code block, e.g. "```"; None outside code blocks
+    open_fence: Optional[str] = None
+
     for line in lines:
-        match = heading_pattern.match(line.strip())
+        fence = read_fence(line)
+        if open_fence is None and fence is not None:
+            open_fence = fence
+        elif open_fence is not None and is_closing_fence(line, open_fence):
+            open_fence = None
+            current_lines.append(line)
+            continue
+
+        # Inside a code block, "# ..." is a comment or shell prompt, not a heading
+        match = heading_pattern.match(line.strip()) if open_fence is None else None
         if match:
             # Save previous accumulated section if it has content
             content_str = "\n".join(current_lines).strip()

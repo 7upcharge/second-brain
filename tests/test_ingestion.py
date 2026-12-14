@@ -108,6 +108,23 @@ class TestDocumentIngestion(unittest.TestCase):
         self.assertEqual(before[-1]["chunk_id"], after[-1]["chunk_id"])
         self.assertEqual(after[-1]["heading_path"], ["Health", "Goals"])
 
+    def test_hash_lines_inside_code_blocks_are_not_headings(self):
+        text = (
+            "# Setup\nRun this:\n\n```bash\n# install the tools\npip install rich\n```\n\n"
+            "~~~~python\n# a comment\n~~~\n## still code\n~~~~\n\n# Usage\nCall it."
+        )
+        chunks = chunk_document(text, source_path="data/documents/test.md")
+        self.assertEqual([c["heading_path"] for c in chunks], [["Setup"], ["Usage"]])
+        self.assertIn("# install the tools", chunks[0]["content"])
+        # A shorter "~~~" does not close a "~~~~" block
+        self.assertIn("## still code", chunks[0]["content"])
+
+    def test_unclosed_code_block_runs_to_end_of_document(self):
+        text = "# Notes\n```\n# not a heading\n"
+        chunks = chunk_document(text, source_path="data/documents/test.md")
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(chunks[0]["heading_path"], ["Notes"])
+
     def test_content_hash_is_sha256_of_content(self):
         chunks = chunk_document("# Garden\nPlant tomatoes.", source_path="data/documents/test.md")
         expected = hashlib.sha256(chunks[0]["content"].encode("utf-8")).hexdigest()

@@ -25,7 +25,7 @@ Goal: Markdown documents become clean, meaningful chunks with metadata.
 - [x] Stable `chunk_id` — same source, section and position give the same ID on every run
 - [x] `content_hash` per chunk (SHA-256 of the content)
 - [x] `heading_path` per chunk; chunk IDs now use the full path (ADR-008)
-- [ ] Ignore `#` lines inside fenced code blocks when detecting headings
+- [x] Ignore `#` lines inside fenced code blocks when detecting headings
 - [ ] Skip or merge chunks that contain only a heading
 - [ ] Two documents with the same file name in different folders must not overwrite each other
 - [ ] Replace `print` with `logging` in `app/`; clear errors for unreadable files
