@@ -43,6 +43,7 @@ class TestDocumentIngestion(unittest.TestCase):
             "file_name",
             "file_type",
             "section",
+            "heading_path",
             "chunk_index",
             "created_at",
             "content",
@@ -66,7 +67,7 @@ class TestDocumentIngestion(unittest.TestCase):
         ids = self.chunk_ids(text)
         self.assertEqual(ids, self.chunk_ids(text))
         # Fixed value: fails if the ID scheme changes, which would orphan stored vectors
-        self.assertEqual(ids[0], "test_d6aceaf7a9c19a68")
+        self.assertEqual(ids[0], "test_47aa654d3598d169")
 
     def test_chunk_ids_are_unique_within_document(self):
         long_section = "# Log\n" + "\n\n".join(f"Entry {i} " + "x" * 400 for i in range(10))
@@ -88,6 +89,24 @@ class TestDocumentIngestion(unittest.TestCase):
             self.chunk_ids(text, "data/documents/a/notes.md"),
             self.chunk_ids(text, "data/documents/b/notes.md"),
         )
+
+    def test_heading_path_follows_heading_levels(self):
+        text = "Intro.\n# Career\nSome text.\n## Goals\nLearn Rust.\n### Soon\nBuild a CLI.\n## Skills\nPython.\n# Health\nWalk daily."
+        chunks = chunk_document(text, source_path="data/documents/test.md")
+        self.assertEqual(
+            [c["heading_path"] for c in chunks],
+            [[], ["Career"], ["Career", "Goals"], ["Career", "Goals", "Soon"], ["Career", "Skills"], ["Health"]],
+        )
+        self.assertEqual(chunks[3]["section"], "Soon")
+
+    def test_same_heading_under_different_parents_gets_independent_ids(self):
+        before = chunk_document("# Health\n## Goals\nWalk daily.", "data/documents/test.md")
+        after = chunk_document(
+            "# Work\n## Goals\nShip the app.\n# Health\n## Goals\nWalk daily.", "data/documents/test.md"
+        )
+        # A new "Goals" under another parent must not shift this chunk's ID
+        self.assertEqual(before[-1]["chunk_id"], after[-1]["chunk_id"])
+        self.assertEqual(after[-1]["heading_path"], ["Health", "Goals"])
 
     def test_content_hash_is_sha256_of_content(self):
         chunks = chunk_document("# Garden\nPlant tomatoes.", source_path="data/documents/test.md")

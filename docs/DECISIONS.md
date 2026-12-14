@@ -115,3 +115,21 @@ counter. The ID is the file stem plus 16 hex characters of the SHA-256 of
 **Consequences:** Editing one section leaves the IDs of other sections unchanged, unless they
 share its heading. Moving or renaming a file, or renaming a heading, gives new IDs. Adding
 `heading_path` will change IDs once; that must happen before vectors are stored.
+
+---
+
+## ADR-008 — Chunk IDs use the full heading path
+
+**Status:** Accepted (completes ADR-007)
+
+**Context:** ADR-007 used the nearest heading as the section, so every "Goals" heading in a
+document shared one counter. Adding a "Goals" section under one parent could shift the IDs of
+"Goals" chunks under another parent.
+
+**Decision:** Each chunk carries `heading_path`, the list of enclosing headings from the top
+level down (empty before the first heading). The ID key is `[source path, heading_path, index]`
+and the index counts within that path. `section` stays as the nearest heading for display.
+
+**Consequences:** Same-named headings under different parents no longer affect each other's IDs.
+All chunk IDs changed once with this change; no vectors were stored yet, so nothing was orphaned.
+Renaming a parent heading changes the IDs of every chunk beneath it.

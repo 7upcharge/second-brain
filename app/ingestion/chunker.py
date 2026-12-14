@@ -9,19 +9,23 @@ import json
 import os
 from pathlib import Path
 import re
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Tuple
 
 
-def extract_sections(text: str) -> List[Dict[str, str]]:
+def extract_sections(text: str) -> List[Dict[str, Any]]:
     """
     Parses Markdown text into section blocks based on headings (#, ##, ###, etc.).
-    Returns a list of dicts with keys: 'section', 'content'.
+    Returns a list of dicts with keys: 'section', 'heading_path', 'content'.
+    'heading_path' lists the enclosing headings from the top level down, e.g.
+    ["Career", "Goals"]; it is empty for text before the first heading.
     """
     lines = text.split("\n")
     sections = []
-    
+
     current_section = "General"
     current_lines = []
+    # (level, title) of each open heading, outermost first
+    heading_stack: List[Tuple[int, str]] = []
     
     # Heading regex matching # Header, ## Header, etc.
     heading_pattern = re.compile(r'^(#{1,6})\s+(.+)$')
@@ -34,15 +38,23 @@ def extract_sections(text: str) -> List[Dict[str, str]]:
             if content_str:
                 sections.append({
                     "section": current_section,
+                    "heading_path": [title for _, title in heading_stack],
                     "content": content_str
                 })
                 current_lines = []
-            
+
             # Clean heading title (strip trailing formatting if any)
             heading_title = match.group(2).strip()
             # Strip markdown inline links or bolding in headings if present
             heading_title = re.sub(r'[*_`]', '', heading_title)
             current_section = heading_title
+
+            # A heading closes every open heading at its own level or deeper
+            level = len(match.group(1))
+            while heading_stack and heading_stack[-1][0] >= level:
+                heading_stack.pop()
+            heading_stack.append((level, heading_title))
+
             current_lines.append(line)
         else:
             current_lines.append(line)
@@ -52,9 +64,10 @@ def extract_sections(text: str) -> List[Dict[str, str]]:
     if content_str:
         sections.append({
             "section": current_section,
+            "heading_path": [title for _, title in heading_stack],
             "content": content_str
         })
-        
+
     return sections
 
 
@@ -116,12 +129,12 @@ def split_text_by_size(text: str, max_chars: int = 1200, overlap_chars: int = 20
     return chunks
 
 
-def build_chunk_id(source: str, section: str, section_chunk_index: int) -> str:
+def build_chunk_id(source: str, heading_path: List[str], section_chunk_index: int) -> str:
     """
-    Builds a chunk ID that is identical on every run for the same source, section and position.
+    Builds a chunk ID that is identical on every run for the same source, heading path and position.
     The index counts chunks within the section, so edits elsewhere in the document do not change it.
     """
-    key = json.dumps([source, section, section_chunk_index], ensure_ascii=False)
+    key = json.dumps([source, heading_path, section_chunk_index], ensure_ascii=False)
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
     return f"{Path(source).stem}_{digest}"
 
@@ -147,6 +160,7 @@ def chunk_document(
     - file_name
     - file_type
     - section
+    - heading_path
     - chunk_index
     - created_at
     - content
@@ -159,12 +173,14 @@ def chunk_document(
     sections = extract_sections(cleaned_text)
     chunks = []
     chunk_index = 0
-    # Sections sharing a heading share a counter, so their chunk IDs stay unique
-    section_counts: Dict[str, int] = {}
+    # Sections sharing a heading path share a counter, so their chunk IDs stay unique
+    section_counts: Dict[Tuple[str, ...], int] = {}
     created_at = datetime.now(timezone.utc).isoformat()
-    
+
     for section_block in sections:
         section_name = section_block["section"]
+        heading_path = section_block["heading_path"]
+        path_key = tuple(heading_path)
         raw_content = section_block["content"]
         
         # Split block if too large
@@ -174,9 +190,9 @@ def chunk_document(
             if not sub_text.strip():
                 continue
                 
-            section_chunk_index = section_counts.get(section_name, 0)
-            section_counts[section_name] = section_chunk_index + 1
-            chunk_id = build_chunk_id(rel_source, section_name, section_chunk_index)
+            section_chunk_index = section_counts.get(path_key, 0)
+            section_counts[path_key] = section_chunk_index + 1
+            chunk_id = build_chunk_id(rel_source, heading_path, section_chunk_index)
             
             chunk_item = {
                 "chunk_id": chunk_id,
@@ -184,6 +200,7 @@ def chunk_document(
                 "file_name": file_name,
                 "file_type": "markdown",
                 "section": section_name,
+                "heading_path": heading_path,
                 "chunk_index": chunk_index,
                 "created_at": created_at,
                 "content": sub_text,
