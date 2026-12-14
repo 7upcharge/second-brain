@@ -29,7 +29,7 @@ Goal: Markdown documents become clean, meaningful chunks with metadata.
 - [x] Skip chunks that contain only a heading (ADR-009)
 - [x] Two documents with the same file name in different folders must not overwrite each other (output mirrors the folder layout)
 - [x] Replace `print` with `logging` in `app/`; clear errors for unreadable files (bad files are reported and skipped; CLI exits 1)
-- [ ] Edge-case tests: empty file, no headings, very long paragraph
+- [x] Edge-case tests: empty file, no headings, very long paragraph (found and fixed: a single long line was never split)
 - [ ] Bring field names in `docs/ARCHITECTURE.md` in line with the code
 
 **Done when:** re-running ingestion on an unchanged document gives identical chunk IDs and hashes.

@@ -207,6 +207,31 @@ class TestDocumentIngestion(unittest.TestCase):
         self.assertEqual(summary["processed_files"], 1)
         self.assertEqual([f["file_name"] for f in summary["failed_files"]], ["bad.md"])
 
+    def test_empty_document_gives_no_chunks(self):
+        self.assertEqual(chunk_document("", "data/documents/test.md"), [])
+        self.assertEqual(chunk_document(clean_markdown("  \n\n \n"), "data/documents/test.md"), [])
+
+    def test_document_without_headings_is_one_chunk_with_empty_path(self):
+        chunks = chunk_document("Just a note.\n\nSecond paragraph.", "data/documents/test.md")
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(chunks[0]["heading_path"], [])
+        self.assertEqual(chunks[0]["section"], "General")
+
+    def test_very_long_paragraph_is_split_into_bounded_chunks(self):
+        text = "# Log\n" + "word " * 1000  # one 5000-character line, no paragraph breaks
+        chunks = chunk_document(text, "data/documents/test.md", max_chunk_chars=1200, overlap_chars=200)
+        self.assertGreater(len(chunks), 3)
+        for chunk in chunks:
+            self.assertLessEqual(len(chunk["content"]), 1200)
+            self.assertGreater(len(chunk["content"]), 20)  # no tiny heading-only leftover
+            self.assertEqual(chunk["heading_path"], ["Log"])
+        self.assertEqual(len({c["chunk_id"] for c in chunks}), len(chunks))
+
+    def test_long_text_without_spaces_is_still_split(self):
+        chunks = chunk_document("# Blob\n" + "x" * 3000, "data/documents/test.md")
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(c["content"]) <= 1200 for c in chunks))
+
 
 if __name__ == "__main__":
     unittest.main()

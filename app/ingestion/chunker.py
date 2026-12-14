@@ -116,6 +116,24 @@ def extract_sections(text: str) -> List[Dict[str, Any]]:
     return sections
 
 
+def split_long_line(line: str, max_chars: int) -> List[str]:
+    """
+    Cuts a single line that is longer than max_chars into pieces of at most max_chars,
+    breaking at the last space before the limit (or exactly at the limit if there is none).
+    """
+    pieces = []
+    rest = line
+    while len(rest) > max_chars:
+        cut = rest.rfind(" ", 0, max_chars + 1)
+        if cut <= 0:
+            cut = max_chars
+        pieces.append(rest[:cut].rstrip())
+        rest = rest[cut:].lstrip()
+    if rest:
+        pieces.append(rest)
+    return pieces
+
+
 def split_text_by_size(text: str, max_chars: int = 1200, overlap_chars: int = 200) -> List[str]:
     """
     Splits long section content into sub-chunks based on max character size and overlap,
@@ -139,7 +157,10 @@ def split_text_by_size(text: str, max_chars: int = 1200, overlap_chars: int = 20
                 current_chunk = []
                 current_length = 0
                 
-            lines = para.split("\n")
+            # A line longer than max_chars would otherwise become one oversized chunk
+            # Pieces leave room for the overlap text, so a chunk stays within max_chars
+            piece_chars = max(max_chars - overlap_chars - 1, 1)
+            lines = [piece for line in para.split("\n") for piece in split_long_line(line, piece_chars)]
             sub_chunk = []
             sub_len = 0
             for line in lines:
