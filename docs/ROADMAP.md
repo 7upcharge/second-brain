@@ -40,7 +40,7 @@ Goal: `python run_search.py "What are my career goals?"` returns the right chunk
 
 - [ ] **Decide embedding provider** (see DECISIONS.md, ADR-003) and verify model, dimensions,
       SDK support on Python 3.14, limits, and data-use terms
-- [ ] `embeddings/base.py` — provider interface; fake provider for tests
+- [x] `embeddings/base.py` — provider interface; fake provider for tests
 - [ ] Real provider implementation with batching, retries, and clear errors
 - [ ] `storage/store.py` — SQLite: chunks, vectors, model ID, hashes
 - [ ] Incremental embedding: only new or changed chunks
