@@ -7,6 +7,7 @@ Usage:
 """
 
 import argparse
+import logging
 import os
 import sys
 from pathlib import Path
@@ -38,6 +39,8 @@ def main():
 
     args = parser.parse_args()
 
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+
     print("==========================================")
     print("  Second Brain — Document Ingestion CLI   ")
     print("==========================================")
@@ -48,8 +51,10 @@ def main():
     print(f"Ingestion complete!")
     print(f"Total Files Processed : {summary['processed_files']}")
     print(f"Total Chunks Created  : {summary['total_chunks']}")
+    print(f"Files Skipped (errors): {len(summary['failed_files'])}")
     print("------------------------------------------")
+    return 1 if summary["failed_files"] else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

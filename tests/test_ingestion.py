@@ -17,7 +17,7 @@ if str(project_root) not in sys.path:
 
 from app.ingestion.cleaner import clean_markdown
 from app.ingestion.chunker import chunk_document
-from app.ingestion.pipeline import IngestionPipeline
+from app.ingestion.pipeline import IngestionError, IngestionPipeline
 
 
 class TestDocumentIngestion(unittest.TestCase):
@@ -187,6 +187,25 @@ class TestDocumentIngestion(unittest.TestCase):
             home = json.loads((output_dir / "home" / "notes.json").read_text(encoding="utf-8"))
         self.assertIn("Ship the app", work[0]["content"])
         self.assertIn("Paint the fence", home[0]["content"])
+
+    def test_unreadable_file_is_reported_and_others_still_process(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            docs_dir = Path(tmp) / "data" / "documents"
+            output_dir = Path(tmp) / "data" / "processed"
+            docs_dir.mkdir(parents=True)
+            (docs_dir / "good.md").write_text("# Notes\nAll fine.", encoding="utf-8")
+            (docs_dir / "bad.md").write_bytes(b"# Notes\n\xff\xfe not utf-8")
+            pipeline = IngestionPipeline(docs_dir=str(docs_dir), output_dir=str(output_dir))
+
+            with self.assertRaises(IngestionError) as ctx:
+                pipeline.process_file(docs_dir / "bad.md")
+            self.assertIn("bad.md", str(ctx.exception))
+
+            with self.assertLogs("app.ingestion.pipeline", level="ERROR"):
+                summary = pipeline.run()
+
+        self.assertEqual(summary["processed_files"], 1)
+        self.assertEqual([f["file_name"] for f in summary["failed_files"]], ["bad.md"])
 
 
 if __name__ == "__main__":

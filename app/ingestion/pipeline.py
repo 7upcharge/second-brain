@@ -4,11 +4,18 @@ Orchestrates reading, cleaning, chunking, and saving Markdown documents as JSON.
 """
 
 import json
+import logging
 from pathlib import Path
 from typing import List, Dict, Any
 
 from app.ingestion.cleaner import clean_markdown
 from app.ingestion.chunker import chunk_document
+
+logger = logging.getLogger(__name__)
+
+
+class IngestionError(Exception):
+    """Raised when a single document cannot be read or decoded."""
 
 
 class IngestionPipeline:
@@ -34,8 +41,13 @@ class IngestionPipeline:
         """
         Processes a single Markdown file: reads UTF-8, cleans, chunks, and returns chunk dictionaries.
         """
-        with open(file_path, "r", encoding="utf-8") as f:
-            raw_text = f.read()
+        try:
+            with open(file_path, "r", encoding="utf-8") as f:
+                raw_text = f.read()
+        except UnicodeDecodeError as exc:
+            raise IngestionError(f"{file_path} is not valid UTF-8 text: {exc.reason}") from exc
+        except OSError as exc:
+            raise IngestionError(f"Cannot read {file_path}: {exc.strerror or exc}") from exc
 
         cleaned_text = clean_markdown(raw_text)
         
@@ -82,20 +94,27 @@ class IngestionPipeline:
         results = {
             "processed_files": 0,
             "total_chunks": 0,
-            "files": []
+            "files": [],
+            "failed_files": []
         }
 
         if not md_files:
-            print(f"No .md files found in {self.docs_dir}")
+            logger.info("No .md files found in %s", self.docs_dir)
             return results
 
-        print(f"Found {len(md_files)} markdown file(s) in '{self.docs_dir}'")
+        logger.info("Found %d markdown file(s) in '%s'", len(md_files), self.docs_dir)
 
         for md_file in md_files:
-            print(f"Processing: {md_file}")
-            chunks = self.process_file(md_file)
+            logger.info("Processing: %s", md_file)
+            try:
+                chunks = self.process_file(md_file)
+            except IngestionError as exc:
+                # One bad file must not stop the rest, but it is reported, never hidden
+                logger.error("Skipped: %s", exc)
+                results["failed_files"].append({"file_name": md_file.name, "error": str(exc)})
+                continue
             saved_path = self.save_chunks(md_file, chunks)
-            
+
             results["processed_files"] += 1
             results["total_chunks"] += len(chunks)
             results["files"].append({
@@ -103,7 +122,7 @@ class IngestionPipeline:
                 "output_path": str(saved_path),
                 "num_chunks": len(chunks)
             })
-            print(f"  -> Generated {len(chunks)} chunk(s) saved to '{saved_path}'")
+            logger.info("  -> Generated %d chunk(s) saved to '%s'", len(chunks), saved_path)
 
         return results
 
