@@ -13,7 +13,7 @@ Read these before doing any non-trivial work:
 
 ## Current phase
 
-**Phase 2 — Knowledge ingestion** (pipeline works; finishing the gaps listed in the roadmap).
+**Phase 3 — Semantic memory** (Phase 2 ingestion is done; embedding provider still to be chosen, ADR-003).
 (Update this line whenever the phase changes.)
 
 ## Environment

@@ -14,7 +14,7 @@ Items are worked on from top to bottom.
 - [x] Automated tests running with `unittest`
 - [x] Git repository
 
-## Phase 2 — Knowledge ingestion  `[~]`
+## Phase 2 — Knowledge ingestion  `[x]`
 
 Goal: Markdown documents become clean, meaningful chunks with metadata.
 
@@ -30,7 +30,7 @@ Goal: Markdown documents become clean, meaningful chunks with metadata.
 - [x] Two documents with the same file name in different folders must not overwrite each other (output mirrors the folder layout)
 - [x] Replace `print` with `logging` in `app/`; clear errors for unreadable files (bad files are reported and skipped; CLI exits 1)
 - [x] Edge-case tests: empty file, no headings, very long paragraph (found and fixed: a single long line was never split)
-- [ ] Bring field names in `docs/ARCHITECTURE.md` in line with the code
+- [x] Bring field names in `docs/ARCHITECTURE.md` in line with the code
 
 **Done when:** re-running ingestion on an unchanged document gives identical chunk IDs and hashes.
 

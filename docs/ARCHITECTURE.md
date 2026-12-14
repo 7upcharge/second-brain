@@ -11,7 +11,7 @@ Keeping them separate keeps each one simple.
 
 ```
 data/documents/*.md
-  → ingestion.loader     read file, detect format
+  → ingestion.pipeline   read file (UTF-8), report unreadable files
   → ingestion.cleaner    normalize text, keep headings and paragraphs
   → ingestion.chunker    split by section into coherent chunks + metadata
   → embeddings.<provider>  embed chunks that are new or changed (batched)
@@ -35,7 +35,7 @@ second-brain/
 ├── app/
 │   ├── config.py          settings from environment variables
 │   ├── models.py          shared data records (Chunk, SearchResult)
-│   ├── ingestion/         loader.py, cleaner.py, chunker.py, pipeline.py
+│   ├── ingestion/         cleaner.py, chunker.py, pipeline.py (file reading lives in pipeline.py)
 │   ├── embeddings/        base.py (interface), one file per provider
 │   ├── storage/           store.py (SQLite)
 │   ├── retrieval/         search.py
@@ -57,17 +57,24 @@ record it in `docs/DECISIONS.md`.
 
 ### Chunk (produced by ingestion)
 
+These are the field names the code writes today (`app/ingestion/chunker.py`).
+
 | Field          | Type        | Notes                                                        |
 |----------------|-------------|--------------------------------------------------------------|
-| `chunk_id`     | str         | **stable**: document ID + section path + index within section |
-| `document_id`  | str         | stable ID of the source document                             |
-| `source_path`  | str         | relative path under `data/documents/`                        |
-| `heading_path` | list[str]   | e.g. `["Career", "Goals"]`                                   |
+| `chunk_id`     | str         | **stable**: file stem + 16 hex chars of SHA-256 of `[source, heading_path, index within that path]` (ADR-007, ADR-008) |
+| `source`       | str         | path of the source document, with `/` separators             |
+| `file_name`    | str         | e.g. `notes.md`                                              |
+| `file_type`    | str         | `"markdown"` for now                                         |
+| `section`      | str         | nearest heading, for display (`"General"` before the first heading) |
+| `heading_path` | list[str]   | enclosing headings, top level first, e.g. `["Career", "Goals"]`; `[]` before the first heading |
 | `chunk_index`  | int         | order within the document                                    |
-| `text`         | str         | cleaned chunk text                                           |
-| `content_hash` | str         | SHA-256 of `text` — detects changes, avoids re-embedding     |
-| `created_at`   | str (ISO)   | when the source was written (if known)                       |
-| `processed_at` | str (ISO)   | when this chunk was produced                                 |
+| `created_at`   | str (ISO)   | when this chunk was produced (UTC); not the date the source was written |
+| `content`      | str         | cleaned chunk text                                           |
+| `content_hash` | str         | SHA-256 of `content` — detects changes, avoids re-embedding  |
+
+There is no separate `document_id` yet: the `source` path identifies the document. Add one
+(and record it in `DECISIONS.md`) if storage needs it. The earlier draft names `source_path`,
+`text` and `processed_at` were renamed to `source`, `content` and `created_at`.
 
 ### Stored vector (owned by storage)
 
