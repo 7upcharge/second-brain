@@ -42,7 +42,7 @@ Goal: `python run_search.py "What are my career goals?"` returns the right chunk
       SDK support on Python 3.14, limits, and data-use terms
 - [x] `embeddings/base.py` — provider interface; fake provider for tests
 - [ ] Real provider implementation with batching, retries, and clear errors
-- [ ] `storage/store.py` — SQLite: chunks, vectors, model ID, hashes
+- [x] `storage/store.py` — SQLite: chunks, vectors, model ID, hashes
 - [ ] Incremental embedding: only new or changed chunks
 - [ ] `retrieval/search.py` — normalized cosine, top-K, minimum score
 - [ ] `run_search.py` CLI — prints rank, score, heading, source, text preview
