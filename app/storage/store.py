@@ -57,7 +57,13 @@ class Store:
         if old and old[0] != chunk["content_hash"]:
             self.conn.execute("DELETE FROM vectors WHERE chunk_id = ?", (chunk["chunk_id"],))
         self.conn.execute(
-            "INSERT OR REPLACE INTO chunks VALUES (?, ?, ?, ?, ?, ?)",
+            # Upsert, not INSERT OR REPLACE: REPLACE deletes the row first, and the
+            # cascade would then delete the chunk's vector too.
+            """INSERT INTO chunks VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(chunk_id) DO UPDATE SET
+                 source = excluded.source, section = excluded.section,
+                 heading_path = excluded.heading_path, content = excluded.content,
+                 content_hash = excluded.content_hash""",
             (
                 chunk["chunk_id"],
                 chunk["source"],

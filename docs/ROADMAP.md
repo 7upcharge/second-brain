@@ -43,7 +43,7 @@ Goal: `python run_search.py "What are my career goals?"` returns the right chunk
 - [x] `embeddings/base.py` — provider interface; fake provider for tests
 - [ ] Real provider implementation with batching, retries, and clear errors
 - [x] `storage/store.py` — SQLite: chunks, vectors, model ID, hashes
-- [ ] Incremental embedding: only new or changed chunks
+- [x] Incremental embedding: only new or changed chunks
 - [ ] `retrieval/search.py` — normalized cosine, top-K, minimum score
 - [ ] `run_search.py` CLI — prints rank, score, heading, source, text preview
 - [ ] Evaluation set in `data/eval/` (private): 15–20 real questions with expected chunk IDs + hit-rate script
