@@ -2,6 +2,7 @@
 Tests for Phase 2.2 Document Ingestion Pipeline.
 """
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -44,7 +45,8 @@ class TestDocumentIngestion(unittest.TestCase):
             "section",
             "chunk_index",
             "created_at",
-            "content"
+            "content",
+            "content_hash"
         }
         
         for idx, chunk in enumerate(chunks):
@@ -86,6 +88,19 @@ class TestDocumentIngestion(unittest.TestCase):
             self.chunk_ids(text, "data/documents/a/notes.md"),
             self.chunk_ids(text, "data/documents/b/notes.md"),
         )
+
+    def test_content_hash_is_sha256_of_content(self):
+        chunks = chunk_document("# Garden\nPlant tomatoes.", source_path="data/documents/test.md")
+        expected = hashlib.sha256(chunks[0]["content"].encode("utf-8")).hexdigest()
+        self.assertEqual(chunks[0]["content_hash"], expected)
+
+    def test_content_hash_changes_only_with_content(self):
+        before = chunk_document("# Garden\nPlant tomatoes.\n\n# Tools\nBuy a spade.", "data/documents/test.md")
+        after = chunk_document("# Garden\nPlant beans.\n\n# Tools\nBuy a spade.", "data/documents/test.md")
+        self.assertNotEqual(before[0]["content_hash"], after[0]["content_hash"])
+        self.assertEqual(before[1]["content_hash"], after[1]["content_hash"])
+        # Same ID, new hash: the store will know this one chunk needs a new vector
+        self.assertEqual(before[0]["chunk_id"], after[0]["chunk_id"])
 
     def test_pipeline_ingestion(self):
         with tempfile.TemporaryDirectory() as tmp:

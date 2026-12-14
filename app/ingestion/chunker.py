@@ -126,6 +126,14 @@ def build_chunk_id(source: str, section: str, section_chunk_index: int) -> str:
     return f"{Path(source).stem}_{digest}"
 
 
+def compute_content_hash(content: str) -> str:
+    """
+    Returns the SHA-256 hex digest of the chunk text.
+    Same ID + same hash means the chunk is unchanged and need not be embedded again.
+    """
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
 def chunk_document(
     cleaned_text: str,
     source_path: str,
@@ -142,6 +150,7 @@ def chunk_document(
     - chunk_index
     - created_at
     - content
+    - content_hash
     """
     norm_path = Path(source_path)
     file_name = norm_path.name
@@ -177,7 +186,8 @@ def chunk_document(
                 "section": section_name,
                 "chunk_index": chunk_index,
                 "created_at": created_at,
-                "content": sub_text
+                "content": sub_text,
+                "content_hash": compute_content_hash(sub_text)
             }
             
             chunks.append(chunk_item)
