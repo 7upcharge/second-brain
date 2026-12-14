@@ -133,3 +133,20 @@ and the index counts within that path. `section` stays as the nearest heading fo
 **Consequences:** Same-named headings under different parents no longer affect each other's IDs.
 All chunk IDs changed once with this change; no vectors were stored yet, so nothing was orphaned.
 Renaming a parent heading changes the IDs of every chunk beneath it.
+
+---
+
+## ADR-009 — Heading-only sections are skipped, not merged
+
+**Status:** Accepted
+
+**Context:** A heading followed directly by a sub-heading (or by nothing) produced a chunk
+whose whole text was the heading line. Such chunks carry no knowledge, waste an embedding, and
+can match short queries by accident.
+
+**Decision:** Skip a section that has no text besides its heading line. Merging it into the next
+chunk is not needed: since ADR-008 the parent heading is kept in the child's `heading_path`, and
+invariant 5 (embed text with its heading path) puts it back into the embedded text.
+
+**Consequences:** Fewer, more useful chunks. A document made only of headings gives no chunks.
+Fenced code counts as body text, so a section holding only a code block is kept.

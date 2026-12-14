@@ -26,7 +26,7 @@ Goal: Markdown documents become clean, meaningful chunks with metadata.
 - [x] `content_hash` per chunk (SHA-256 of the content)
 - [x] `heading_path` per chunk; chunk IDs now use the full path (ADR-008)
 - [x] Ignore `#` lines inside fenced code blocks when detecting headings
-- [ ] Skip or merge chunks that contain only a heading
+- [x] Skip chunks that contain only a heading (ADR-009)
 - [ ] Two documents with the same file name in different folders must not overwrite each other
 - [ ] Replace `print` with `logging` in `app/`; clear errors for unreadable files
 - [ ] Edge-case tests: empty file, no headings, very long paragraph

@@ -60,6 +60,8 @@ def extract_sections(text: str) -> List[Dict[str, Any]]:
     heading_pattern = re.compile(r'^(#{1,6})\s+(.+)$')
     # Fence that opened the current code block, e.g. "```"; None outside code blocks
     open_fence: Optional[str] = None
+    # True once the current section has text besides its heading line
+    has_body = False
 
     for line in lines:
         fence = read_fence(line)
@@ -68,20 +70,22 @@ def extract_sections(text: str) -> List[Dict[str, Any]]:
         elif open_fence is not None and is_closing_fence(line, open_fence):
             open_fence = None
             current_lines.append(line)
+            has_body = True
             continue
 
         # Inside a code block, "# ..." is a comment or shell prompt, not a heading
         match = heading_pattern.match(line.strip()) if open_fence is None else None
         if match:
-            # Save previous accumulated section if it has content
-            content_str = "\n".join(current_lines).strip()
-            if content_str:
+            # Save the previous section only if it has a body. A heading followed directly
+            # by a sub-heading is not lost: it stays in the sub-heading's heading_path.
+            if has_body:
                 sections.append({
                     "section": current_section,
                     "heading_path": [title for _, title in heading_stack],
-                    "content": content_str
+                    "content": "\n".join(current_lines).strip()
                 })
-                current_lines = []
+            current_lines = []
+            has_body = False
 
             # Clean heading title (strip trailing formatting if any)
             heading_title = match.group(2).strip()
@@ -98,14 +102,15 @@ def extract_sections(text: str) -> List[Dict[str, Any]]:
             current_lines.append(line)
         else:
             current_lines.append(line)
-            
+            if line.strip():
+                has_body = True
+
     # Flush remaining content
-    content_str = "\n".join(current_lines).strip()
-    if content_str:
+    if has_body:
         sections.append({
             "section": current_section,
             "heading_path": [title for _, title in heading_stack],
-            "content": content_str
+            "content": "\n".join(current_lines).strip()
         })
 
     return sections

@@ -125,6 +125,16 @@ class TestDocumentIngestion(unittest.TestCase):
         self.assertEqual(len(chunks), 1)
         self.assertEqual(chunks[0]["heading_path"], ["Notes"])
 
+    def test_heading_only_sections_are_skipped(self):
+        text = "# Career\n\n## Goals\nLearn Rust.\n\n## Empty\n\n# Health\nWalk daily.\n\n## Trailing"
+        chunks = chunk_document(text, source_path="data/documents/test.md")
+        self.assertEqual([c["heading_path"] for c in chunks], [["Career", "Goals"], ["Health"]])
+        # The skipped parent heading survives in the child's heading_path, not in its text
+        self.assertTrue(chunks[0]["content"].startswith("## Goals"))
+
+    def test_document_with_only_headings_gives_no_chunks(self):
+        self.assertEqual(chunk_document("# Title\n\n## Part", source_path="data/documents/test.md"), [])
+
     def test_content_hash_is_sha256_of_content(self):
         chunks = chunk_document("# Garden\nPlant tomatoes.", source_path="data/documents/test.md")
         expected = hashlib.sha256(chunks[0]["content"].encode("utf-8")).hexdigest()
