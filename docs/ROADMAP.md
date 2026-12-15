@@ -59,9 +59,9 @@ return nothing.
 Goal: Claude Code answers questions about me from my notes, with sources, using `run_search.py`.
 No LLM call in the code (ADR-011).
 
-- [ ] `.claude/skills/ask-second-brain/SKILL.md` — expand the question into keyword queries, run
+- [x] `.claude/skills/ask-second-brain/SKILL.md` — expand the question into keyword queries, run
       `run_search.py --json`, answer only from the results, cite headings, admit gaps
-- [ ] "Ask your Second Brain" section in `README.md`
+- [x] "Ask your Second Brain" section in `README.md`
 - [ ] Try it on real questions and tune the skill text
 
 ## Phase 5 — Conversational interface  `[ ]`

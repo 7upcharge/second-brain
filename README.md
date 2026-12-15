@@ -37,6 +37,24 @@ python run_ingestion.py --docs-dir data/documents --output-dir data/processed
 
 ---
 
+## Ask your Second Brain
+
+1. Put your notes (`.md` files) in `data/documents/` and run `python run_ingestion.py`.
+2. Open Claude Code in this folder and ask a question about yourself, for example
+   "What are my career goals?". The `ask-second-brain` skill turns the question into several
+   keyword queries, searches your notes, and answers with the headings it used.
+3. Or search directly. Each argument is one query; results from all queries are combined:
+
+```bash
+python run_search.py "career goals" "future plans"
+python run_search.py --top-k 3 --json "career goals" "future plans"
+```
+
+Search is keyword-based (BM25). There is no AI model or API key in the code; Claude Code
+reads the results and writes the answer (see ADR-011 in `docs/DECISIONS.md`).
+
+---
+
 ## Verification & Testing
 
 To run the automated test suite and confirm successful ingestion:
