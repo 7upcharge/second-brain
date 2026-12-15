@@ -40,7 +40,7 @@ Goal: `python3 run_search.py "What are my career goals?"` returns the right chun
 
 - [x] Decide the search approach: keyword search (BM25) with Claude Code as the brain (ADR-011,
       supersedes ADR-003)
-- [ ] `retrieval/keyword.py` — BM25 over chunks, several queries combined with reciprocal rank fusion
+- [x] `retrieval/keyword.py` — BM25 over chunks, several queries combined with reciprocal rank fusion
 - [x] `embeddings/base.py` — provider interface; fake provider for tests
 - [x] `storage/store.py` — SQLite: chunks, vectors, model ID, hashes
 - [x] Incremental embedding: only new or changed chunks
