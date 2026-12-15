@@ -55,7 +55,8 @@ second-brain/
 ├── docs/
 ├── tests/
 ├── run_ingestion.py
-└── run_search.py
+├── run_search.py
+└── run_eval.py
 ```
 
 ## Data contracts

@@ -46,8 +46,9 @@ Goal: `python3 run_search.py "What are my career goals?"` returns the right chun
 - [x] Incremental embedding: only new or changed chunks
 - [x] `retrieval/search.py` — normalized cosine, top-K, minimum score
 - [x] `run_search.py` CLI — prints rank, score, heading, source, text preview; `--json` for Claude Code
-- [ ] Evaluation set in `data/eval/` (private): 15–20 real questions with expected chunk IDs + hit-rate script
-- [ ] Tests (no network)
+- [x] Hit-rate script: `run_eval.py` + `retrieval/evaluate.py` (hit rate @K; irrelevant questions must return nothing)
+- [ ] Evaluation set in `data/eval/questions.json` (private, written by the user): 15–20 real questions with expected chunk IDs
+- [x] Tests (no network)
 - [ ] Later, optional: real embedding provider (batching, retries, clear errors) — needs a new
       decision, API key and approval; the interface, fake provider, store and cosine search are ready
 

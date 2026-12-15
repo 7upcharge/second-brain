@@ -53,6 +53,9 @@ python run_search.py --top-k 3 --json "career goals" "future plans"
 Search is keyword-based (BM25). There is no AI model or API key in the code; Claude Code
 reads the results and writes the answer (see ADR-011 in `docs/DECISIONS.md`).
 
+To measure search quality, write questions with expected chunk IDs in `data/eval/questions.json`
+(private) and run `python run_eval.py`. It prints the hit rate @5.
+
 ---
 
 ## Verification & Testing
