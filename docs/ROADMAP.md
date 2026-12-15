@@ -45,7 +45,7 @@ Goal: `python3 run_search.py "What are my career goals?"` returns the right chun
 - [x] `storage/store.py` — SQLite: chunks, vectors, model ID, hashes
 - [x] Incremental embedding: only new or changed chunks
 - [x] `retrieval/search.py` — normalized cosine, top-K, minimum score
-- [ ] `run_search.py` CLI — prints rank, score, heading, source, text preview; `--json` for Claude Code
+- [x] `run_search.py` CLI — prints rank, score, heading, source, text preview; `--json` for Claude Code
 - [ ] Evaluation set in `data/eval/` (private): 15–20 real questions with expected chunk IDs + hit-rate script
 - [ ] Tests (no network)
 - [ ] Later, optional: real embedding provider (batching, retries, clear errors) — needs a new

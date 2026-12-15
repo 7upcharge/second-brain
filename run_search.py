@@ -1,0 +1,102 @@
+"""
+CLI: keyword search (BM25) over the processed chunks.
+
+Usage:
+    python run_search.py "what are my goals" "career plans"
+    python run_search.py --top-k 3 --json "goals" "plans"
+
+Each argument is one query; the rankings of all queries are combined.
+"""
+
+import argparse
+import json
+import logging
+import sys
+from pathlib import Path
+from typing import Any, Dict, List
+
+project_root = Path(__file__).parent.resolve()
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
+
+from app.retrieval.keyword import KeywordIndex, KeywordResult
+
+logger = logging.getLogger(__name__)
+
+PREVIEW_CHARS = 200
+
+
+def load_chunks(processed_dir: Path) -> List[Dict[str, Any]]:
+    """Read every chunk from all JSON files under processed_dir (recursively, sorted)."""
+    chunks: List[Dict[str, Any]] = []
+    for path in sorted(processed_dir.rglob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            logger.warning("Skipping unreadable file %s: %s", path.name, error)
+            continue
+        if isinstance(data, list):
+            chunks.extend(item for item in data if isinstance(item, dict))
+    return chunks
+
+
+def heading_text(chunk: Dict[str, Any]) -> str:
+    path = chunk.get("heading_path") or []
+    return " > ".join(path) if path else str(chunk.get("section", ""))
+
+
+def preview(text: str) -> str:
+    flat = " ".join(text.split())
+    return flat if len(flat) <= PREVIEW_CHARS else flat[:PREVIEW_CHARS] + "..."
+
+
+def format_text(results: List[KeywordResult]) -> str:
+    if not results:
+        return "No matching notes found."
+    lines = []
+    for r in results:
+        lines.append(f"{r.rank}. score={r.score:.4f}  {heading_text(r.chunk)}")
+        lines.append(f"   source: {r.chunk.get('source', '')}")
+        lines.append(f"   {preview(str(r.chunk.get('content', '')))}")
+    return "\n".join(lines)
+
+
+def format_json(results: List[KeywordResult]) -> str:
+    items = [
+        {
+            "chunk_id": r.chunk.get("chunk_id"),
+            "heading_path": r.chunk.get("heading_path", []),
+            "source": r.chunk.get("source"),
+            "score": r.score,
+            "content": r.chunk.get("content", ""),
+        }
+        for r in results
+    ]
+    return json.dumps(items, indent=2, ensure_ascii=False)
+
+
+def main(argv: List[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Second Brain keyword search")
+    parser.add_argument("queries", nargs="+", help="one or more queries (each argument is one query)")
+    parser.add_argument("--top-k", type=int, default=5, help="number of results (default: 5)")
+    parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    parser.add_argument("--processed-dir", default="data/processed",
+                        help="folder with chunk JSON files (default: data/processed)")
+    args = parser.parse_args(argv)
+    if args.top_k < 1:
+        parser.error("--top-k must be at least 1")
+
+    chunks = load_chunks(Path(args.processed_dir))
+    if not chunks:
+        print(f"No processed notes found in {args.processed_dir}. "
+              "Run run_ingestion.py first.", file=sys.stderr)
+        return 1
+
+    results = KeywordIndex(chunks).search(args.queries, top_k=args.top_k)
+    print(format_json(results) if args.json else format_text(results))
+    return 0
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.WARNING)
+    sys.exit(main())
