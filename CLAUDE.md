@@ -13,7 +13,7 @@ Read these before doing any non-trivial work:
 
 ## Current phase
 
-**Phase 3 — Semantic memory** (Phase 2 ingestion is done; embedding provider still to be chosen, ADR-003).
+**Phase 3 — Search** (Phase 2 ingestion is done; keyword search with BM25 and Claude Code as the brain, ADR-011; real embeddings are a later option).
 (Update this line whenever the phase changes.)
 
 ## Environment
@@ -21,7 +21,7 @@ Read these before doing any non-trivial work:
 - Windows 11, PowerShell
 - Python 3.14 — check that a dependency has wheels for 3.14 before adding it
 - 8 GB RAM, NVIDIA RTX 2050 with 4 GB VRAM
-- Ollama installed for local models
+- Ollama is installed but not used: no local model, no embedding API for now (ADR-011)
 - Hardware is limited: no heavy models, no servers that must stay running, no Docker
 
 ## How we work
@@ -59,7 +59,7 @@ Read these before doing any non-trivial work:
 | `app/embeddings`  | turn text into vectors (one provider per file)    | storage, retrieval      |
 | `app/storage`     | persist chunks, vectors, metadata                 | which provider was used |
 | `app/retrieval`   | query embedding + similarity + ranking            | how storage is built    |
-| `app/rag` (later) | build context, call LLM, cite sources             | provider internals      |
+| Claude Code skill | read retrieved chunks, answer, cite sources       | (no LLM call in code)   |
 
 Modules talk through plain data records (see `docs/ARCHITECTURE.md`), not shared internals.
 
@@ -69,5 +69,5 @@ Modules talk through plain data records (see `docs/ARCHITECTURE.md`), not shared
 .\.venv\Scripts\Activate.ps1           # use the project's Python
 python -m unittest discover -s tests  # run tests
 python run_ingestion.py               # process data/documents/ (works today)
-python run_search.py "your question"  # semantic search (from Phase 3)
+python run_search.py "your question"  # keyword search (BM25); add --json for Claude Code
 ```

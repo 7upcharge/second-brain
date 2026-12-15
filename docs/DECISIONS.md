@@ -38,7 +38,7 @@ in milliseconds at this scale. Revisit only if search becomes measurably slow.
 
 ## ADR-003 — Embedding provider
 
-**Status:** **Open — decide before Phase 3**
+**Status:** Superseded by ADR-011 (no embedding provider for now)
 
 **Context:** The data is my personal life: background, goals, decisions. Two realistic options:
 
@@ -165,3 +165,28 @@ Fenced code counts as body text, so a section holding only a code block is kept.
 
 **Consequences:** No name collisions are possible, and no name-mangling scheme is needed.
 Old flat output for documents that sit in sub-folders becomes stale and can be deleted.
+
+---
+
+## ADR-011 — Keyword search now, Claude Code as the brain
+
+**Status:** Accepted (supersedes ADR-003; the number 010 was already taken by the folder-layout decision)
+
+**Context:** ADR-003 asked which embedding provider to use. I do not want a local model or an
+embedding API for now. Claude Code, which I already use in this folder, can read text and write
+answers, so the code does not need to call any LLM.
+
+**Decision:**
+- Search is keyword search with BM25 (Okapi, standard library only) over the processed chunks.
+  The heading path is indexed together with the content.
+- Claude Code turns a question into several keyword queries (synonyms, related words). The
+  rankings of those queries are combined with reciprocal rank fusion.
+- Claude Code reads the top chunks and writes the answer with sources. The code makes no LLM
+  call and needs no API key.
+- The embedding interface, fake provider, SQLite store and cosine search stay in the repository.
+  They are the slot for real embeddings later (for example a hosted provider), which will need
+  its own decision.
+
+**Consequences:** No model download, no key, no network, nothing private leaves the machine
+except what Claude Code itself reads. Recall depends on word overlap, so query expansion by
+Claude Code matters. The old Phase 4 (RAG with an LLM client) becomes a Claude Code skill.

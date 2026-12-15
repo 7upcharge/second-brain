@@ -18,14 +18,22 @@ data/documents/*.md
   → storage              save chunk text + vector + metadata
 ```
 
-**Read path** — runs on every question:
+**Read path** — runs on every question (ADR-011):
 
 ```
 question
-  → embeddings.<provider>  embed the question (same model as the chunks)
-  → retrieval            cosine similarity, top-K, minimum score
-  → rag.context (later)  format chunks as numbered sources
-  → rag.llm (later)      answer from sources, cite them, admit gaps
+  → Claude Code          turns it into 3-5 keyword queries (synonyms, related words)
+  → retrieval.keyword    BM25 over data/processed chunks, one ranking per query,
+                         combined with reciprocal rank fusion; no match = no result
+  → run_search.py        prints the top chunks (text or --json)
+  → Claude Code          reads the chunks, answers with sources, admits gaps
+```
+
+The semantic path below (embeddings, SQLite vectors, cosine search) is built and tested but
+not on the read path. It is the slot for real embeddings later.
+
+```
+question → embeddings.<provider> → retrieval.search (cosine, top-K, minimum score)
 ```
 
 ## Project layout
@@ -38,12 +46,12 @@ second-brain/
 │   ├── ingestion/         cleaner.py, chunker.py, pipeline.py (file reading lives in pipeline.py)
 │   ├── embeddings/        base.py (interface), one file per provider
 │   ├── storage/           store.py (SQLite)
-│   ├── retrieval/         search.py
-│   └── rag/               (Phase 4)
+│   ├── retrieval/         keyword.py (BM25, used today), search.py (cosine, later)
 ├── data/                  personal data — git-ignored
 │   ├── documents/         source files I write
 │   ├── processed/         chunk JSON (inspectable, reproducible)
 │   └── store/             SQLite database
+├── .claude/skills/        ask-second-brain (Phase 4)
 ├── docs/
 ├── tests/
 ├── run_ingestion.py
@@ -82,7 +90,7 @@ There is no separate `document_id` yet: the `source` path identifies the documen
 |-------------------|-------------------------------------------------------------|
 | `chunk_id`        | links to the chunk                                          |
 | `content_hash`    | hash of the text that was embedded                          |
-| `embedding_model` | provider + model name, e.g. `ollama/nomic-embed-text`       |
+| `embedding_model` | provider + model name, e.g. `provider/model-name`             |
 | `dimensions`      | vector length                                               |
 | `vector`          | float32, L2-normalized                                      |
 
@@ -110,7 +118,7 @@ These rules prevent silent, hard-to-debug failures:
 
 ```python
 class EmbeddingProvider(Protocol):
-    model_id: str      # e.g. "ollama/nomic-embed-text"
+    model_id: str      # e.g. "provider/model-name"
     dimensions: int
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]: ...

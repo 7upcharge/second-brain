@@ -36,31 +36,33 @@ Goal: Markdown documents become clean, meaningful chunks with metadata.
 
 ## Phase 3 — Semantic memory  `[ ]`
 
-Goal: `python run_search.py "What are my career goals?"` returns the right chunks with scores.
+Goal: `python3 run_search.py "What are my career goals?"` returns the right chunks with scores.
 
-- [ ] **Decide embedding provider** (see DECISIONS.md, ADR-003) and verify model, dimensions,
-      SDK support on Python 3.14, limits, and data-use terms
+- [x] Decide the search approach: keyword search (BM25) with Claude Code as the brain (ADR-011,
+      supersedes ADR-003)
+- [ ] `retrieval/keyword.py` — BM25 over chunks, several queries combined with reciprocal rank fusion
 - [x] `embeddings/base.py` — provider interface; fake provider for tests
-- [ ] Real provider implementation with batching, retries, and clear errors
 - [x] `storage/store.py` — SQLite: chunks, vectors, model ID, hashes
 - [x] Incremental embedding: only new or changed chunks
 - [x] `retrieval/search.py` — normalized cosine, top-K, minimum score
-- [ ] `run_search.py` CLI — prints rank, score, heading, source, text preview
+- [ ] `run_search.py` CLI — prints rank, score, heading, source, text preview; `--json` for Claude Code
 - [ ] Evaluation set in `data/eval/` (private): 15–20 real questions with expected chunk IDs + hit-rate script
 - [ ] Tests (no network)
+- [ ] Later, optional: real embedding provider (batching, retries, clear errors) — needs a new
+      decision, API key and approval; the interface, fake provider, store and cosine search are ready
 
 **Done when:** evaluation hit rate @5 is measured and acceptable, and irrelevant questions
 return nothing.
 
-## Phase 4 — RAG  `[ ]`
+## Phase 4 — Claude Code skill  `[ ]`
 
-Goal: answers in plain language, grounded in retrieved chunks, with sources.
+Goal: Claude Code answers questions about me from my notes, with sources, using `run_search.py`.
+No LLM call in the code (ADR-011).
 
-- [ ] Choose LLM (small local model via Ollama vs hosted) — measure quality and speed
-- [ ] Context builder: numbered sources, token budget
-- [ ] Prompt: answer only from sources, cite them, say when unknown
-- [ ] `run_ask.py` CLI
-- [ ] Tests for "no relevant info" behavior
+- [ ] `.claude/skills/ask-second-brain/SKILL.md` — expand the question into keyword queries, run
+      `run_search.py --json`, answer only from the results, cite headings, admit gaps
+- [ ] "Ask your Second Brain" section in `README.md`
+- [ ] Try it on real questions and tune the skill text
 
 ## Phase 5 — Conversational interface  `[ ]`
 
