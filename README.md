@@ -54,7 +54,8 @@ Search is keyword-based (BM25). There is no AI model or API key in the code; Cla
 reads the results and writes the answer (see ADR-011 in `docs/DECISIONS.md`).
 
 To measure search quality, write questions with expected chunk IDs in `data/eval/questions.json`
-(private) and run `python run_eval.py`. It prints the hit rate @5.
+(private) and run `python run_eval.py`. It prints the hit rate @5. A starting template is in
+`docs/examples/eval-questions.example.json`; copy real chunk IDs from `python run_search.py --json "..."`.
 
 ---
 

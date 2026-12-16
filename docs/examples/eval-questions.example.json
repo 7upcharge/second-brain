@@ -1,0 +1,11 @@
+[
+  {
+    "question": "What are my study goals?",
+    "queries": ["study goals", "learning plans", "courses to finish"],
+    "expected": ["replace-with-a-chunk-id-from-run_search.py---json"]
+  },
+  {
+    "question": "What is my favourite colour of car?",
+    "expected": []
+  }
+]
