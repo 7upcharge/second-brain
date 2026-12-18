@@ -55,7 +55,8 @@ def format_text(results: List[KeywordResult]) -> str:
         return "No matching notes found."
     lines = []
     for r in results:
-        lines.append(f"{r.rank}. score={r.score:.4f}  {heading_text(r.chunk)}")
+        as_of = f"  (as of {r.chunk['as_of']})" if r.chunk.get("as_of") else ""
+        lines.append(f"{r.rank}. score={r.score:.4f}  {heading_text(r.chunk)}{as_of}")
         lines.append(f"   source: {r.chunk.get('source', '')}")
         lines.append(f"   {preview(str(r.chunk.get('content', '')))}")
     return "\n".join(lines)
@@ -68,6 +69,7 @@ def format_json(results: List[KeywordResult]) -> str:
             "heading_path": r.chunk.get("heading_path", []),
             "source": r.chunk.get("source"),
             "score": r.score,
+            "as_of": r.chunk.get("as_of"),
             "content": r.chunk.get("content", ""),
         }
         for r in results

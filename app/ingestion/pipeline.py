@@ -10,6 +10,7 @@ from typing import List, Dict, Any
 
 from app.ingestion.cleaner import clean_markdown
 from app.ingestion.chunker import chunk_document
+from app.ingestion.dates import as_of_date
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +65,9 @@ class IngestionPipeline:
             cleaned_text=cleaned_text,
             source_path=str(rel_source)
         )
-        
+        for chunk in chunks:
+            chunk["as_of"] = as_of_date(chunk.get("heading_path") or [], file_path.name)
+
         return chunks
 
     def save_chunks(self, file_path: Path, chunks: List[Dict[str, Any]]) -> Path:

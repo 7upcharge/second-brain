@@ -53,7 +53,8 @@ class RunSearchTests(unittest.TestCase):
         items = json.loads(out)
         self.assertEqual({i["chunk_id"] for i in items}, {"c1", "c3"})
         first = next(i for i in items if i["chunk_id"] == "c1")
-        self.assertEqual(set(first), {"chunk_id", "heading_path", "source", "score", "content"})
+        self.assertEqual(set(first),
+                         {"chunk_id", "heading_path", "source", "score", "as_of", "content"})
         self.assertIn("x" * 300, first["content"])
 
     def test_top_k(self):
