@@ -77,5 +77,4 @@ python run_review.py                 # duplicates and possible conflicts
 python run_topics.py                 # knowledge map: topics, size, dates, thin topics
 python run_digest.py --since YYYY-MM-DD  # redacted digest of recent Claude Code chats
 python run_eval.py                   # retrieval hit rate on data/eval/questions.json
-python run_eval.py                    # hit rate @5 from data/eval/questions.json
 ```

@@ -93,6 +93,7 @@ file in a Claude Code session.
 
 ## Docs
 
+- [docs/DAILY-USE.md](docs/DAILY-USE.md): daily habits, automatic capture, phone use
 - [docs/ROADMAP.md](docs/ROADMAP.md): phases and status
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): design and data contracts
 - [docs/DECISIONS.md](docs/DECISIONS.md): every architectural decision and why
