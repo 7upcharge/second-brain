@@ -63,7 +63,7 @@ Goal: `python3 run_search.py "What are my career goals?"` returns the right chun
 **Done when:** evaluation hit rate @5 is measured and acceptable, and irrelevant questions
 return nothing.
 
-## Phase 4 — Claude Code skill  `[ ]`
+## Phase 4 — Claude Code skill  `[x]`
 
 Goal: Claude Code answers questions about me from my notes, with sources, using `run_search.py`.
 No LLM call in the code (ADR-011).
@@ -71,17 +71,24 @@ No LLM call in the code (ADR-011).
 - [x] `.claude/skills/ask-second-brain/SKILL.md` — expand the question into keyword queries, run
       `run_search.py --json`, answer only from the results, cite headings, admit gaps
 - [x] "Ask your Second Brain" section in `README.md`
-- [ ] Try it on real questions and tune the skill text
+- [x] Try it on real questions and tune the skill text: always add single-word queries
+      (ADR-012), prefer the newest `as_of` fact, handle follow-up questions
 
-## Phase 5 — Conversational interface  `[ ]`
+## Phase 5 — Conversational interface  `[x]`
 
-Multi-turn chat over the knowledge base (CLI first, simple UI later).
+- [x] Claude Code is the chat interface (ADR-014): the `ask-second-brain` skill handles
+      follow-up questions in the same chat and searches again for each new fact.
+- [ ] Later, optional: a separate web or phone UI — not needed while Claude Code is the brain.
 
-## Phase 6 — Advanced memory  `[ ]`
+## Phase 6 — Advanced memory  `[x]`
 
-Long-term memory, updates, duplicate detection, conflict detection, temporal facts
-("valid as of"), topics, relationships, consolidation. Also: writing new memories from
-conversations.
+- [x] Temporal facts: every chunk has `as_of`, taken from a date in its heading or file name
+      (`app/ingestion/dates.py`); search results show it (ADR-013)
+- [x] Writing new memories from conversations: `run_remember.py` and the `remember` skill save
+      dated facts to `data/documents/memories/YYYY-MM.md`, skipping facts already saved
+- [x] Duplicate detection and conflict candidates: `run_review.py` and the `review-memory` skill
+- [x] Newer facts win: the `ask-second-brain` skill answers with the latest `as_of` fact first
+- [ ] Later, optional: relationships between memories and automatic consolidation
 
 ## Phase 7 — Multi-source ingestion  `[ ]`
 

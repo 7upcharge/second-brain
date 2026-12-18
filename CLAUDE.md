@@ -70,5 +70,8 @@ Modules talk through plain data records (see `docs/ARCHITECTURE.md`), not shared
 python -m unittest discover -s tests  # run tests
 python run_ingestion.py               # process data/documents/ (works today)
 python run_search.py "your question"  # keyword search (BM25); add --json for Claude Code
+python run_remember.py --topic Career "fact"  # save a dated memory
+python run_review.py                 # duplicates and possible conflicts
+python run_eval.py                   # retrieval hit rate on data/eval/questions.json
 python run_eval.py                    # hit rate @5 from data/eval/questions.json
 ```

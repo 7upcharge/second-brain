@@ -211,3 +211,39 @@ or two single-word queries, which cover themselves fully, so exact topics still 
 and all questions without an answer now return nothing. Plain questions stay at 15/20. The rule
 lives in `app/retrieval/keyword.py` (`MIN_COVERAGE`) with tests.
 
+---
+
+## ADR-013 — Memory as dated Markdown, reviewed by Claude Code
+
+**Status:** Accepted (19 Dec 2026)
+
+**Context:** Facts change: a career plan, a skill, a college detail. The system needs to save
+new facts from conversations, know which fact is newer, and notice duplicates and conflicts,
+without a database server or an LLM call in the code.
+
+**Decision:** New facts are saved as bullets under a dated heading in a monthly Markdown file
+(`data/documents/memories/YYYY-MM.md`), so they go through the same ingestion as every other
+note and stay readable and editable by hand. Each chunk gets an `as_of` date from its heading
+or file name. `run_review.py` lists duplicates (same hash, or 80% shared words) and chunks from
+different files whose headings share a topic word. The code only finds candidates; Claude Code
+reads them and decides which fact is current, preferring the latest `as_of`.
+
+**Consequences:** History is kept, never overwritten. Undated old notes count as older than any
+dated fact. Topic matching by heading words is simple and can miss conflicts under unrelated
+headings; the review is a helper, not a guarantee.
+
+---
+
+## ADR-014 — Claude Code is the conversational interface
+
+**Status:** Accepted (19 Dec 2026)
+
+**Context:** Phase 5 planned a multi-turn chat interface. Claude Code already is a multi-turn
+chat with tools, running in the project folder with the user's plan.
+
+**Decision:** No separate chat app. The `ask-second-brain` skill handles follow-up questions by
+searching again with keywords informed by the conversation so far.
+
+**Consequences:** Nothing new to host or maintain. A web or phone UI stays an optional later
+item.
+
