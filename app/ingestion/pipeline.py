@@ -11,6 +11,7 @@ from typing import List, Dict, Any
 from app.ingestion.cleaner import clean_markdown
 from app.ingestion.chunker import chunk_document
 from app.ingestion.dates import as_of_date
+from app.ingestion.loaders import LoaderError, file_type, is_supported, load_as_markdown
 
 logger = logging.getLogger(__name__)
 
@@ -30,25 +31,21 @@ class IngestionPipeline:
 
     def discover_markdown_files(self) -> List[Path]:
         """
-        Detects all .md files inside the specified documents directory (including subdirectories).
+        Detects all supported documents (.md, .markdown, .txt, .pdf) inside the documents
+        directory, including subdirectories. The name is kept for compatibility.
         """
         if not self.docs_dir.exists():
             return []
-        
-        md_files = sorted(list(self.docs_dir.rglob("*.md")))
-        return md_files
+        return sorted(p for p in self.docs_dir.rglob("*") if p.is_file() and is_supported(p))
 
     def process_file(self, file_path: Path) -> List[Dict[str, Any]]:
         """
         Processes a single Markdown file: reads UTF-8, cleans, chunks, and returns chunk dictionaries.
         """
         try:
-            with open(file_path, "r", encoding="utf-8") as f:
-                raw_text = f.read()
-        except UnicodeDecodeError as exc:
-            raise IngestionError(f"{file_path} is not valid UTF-8 text: {exc.reason}") from exc
-        except OSError as exc:
-            raise IngestionError(f"Cannot read {file_path}: {exc.strerror or exc}") from exc
+            raw_text = load_as_markdown(file_path)
+        except LoaderError as exc:
+            raise IngestionError(str(exc)) from exc
 
         cleaned_text = clean_markdown(raw_text)
         
@@ -66,6 +63,7 @@ class IngestionPipeline:
             source_path=str(rel_source)
         )
         for chunk in chunks:
+            chunk["file_type"] = file_type(file_path)
             chunk["as_of"] = as_of_date(chunk.get("heading_path") or [], file_path.name)
 
         return chunks
@@ -80,7 +78,10 @@ class IngestionPipeline:
             relative = file_path.relative_to(self.docs_dir)
         except ValueError:
             relative = Path(file_path.name)
-        out_path = self.output_dir / relative.with_suffix(".json")
+        if file_type(file_path) == "markdown":
+            out_path = self.output_dir / relative.with_suffix(".json")
+        else:
+            out_path = self.output_dir / relative.with_name(relative.name + ".json")
         out_path.parent.mkdir(parents=True, exist_ok=True)
 
         with open(out_path, "w", encoding="utf-8") as f:
@@ -90,7 +91,7 @@ class IngestionPipeline:
 
     def run(self) -> Dict[str, Any]:
         """
-        Runs the full ingestion pipeline for all detected .md files.
+        Runs the full ingestion pipeline for all supported documents.
         Returns a summary of processed files and total chunks.
         """
         md_files = self.discover_markdown_files()
@@ -102,10 +103,10 @@ class IngestionPipeline:
         }
 
         if not md_files:
-            logger.info("No .md files found in %s", self.docs_dir)
+            logger.info("No supported documents found in %s", self.docs_dir)
             return results
 
-        logger.info("Found %d markdown file(s) in '%s'", len(md_files), self.docs_dir)
+        logger.info("Found %d document(s) in '%s'", len(md_files), self.docs_dir)
 
         for md_file in md_files:
             logger.info("Processing: %s", md_file)

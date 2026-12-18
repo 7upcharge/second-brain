@@ -90,10 +90,18 @@ No LLM call in the code (ADR-011).
 - [x] Newer facts win: the `ask-second-brain` skill answers with the latest `as_of` fact first
 - [ ] Later, optional: relationships between memories and automatic consolidation
 
-## Phase 7 — Multi-source ingestion  `[ ]`
+## Phase 7 — Multi-source ingestion  `[x]`
 
-PDFs, chat exports, meeting transcripts, web pages, notes, project repositories.
-Possibly keyword search (BM25) alongside semantic search.
+- [x] Loaders turn every file into Markdown first (`app/ingestion/loaders.py`, ADR-015), so the
+      rest of the pipeline is unchanged
+- [x] PDFs: one "Page N" section per page (pypdf, text-based PDFs only, 30 MB limit)
+- [x] Text files and meeting transcripts saved as `.txt`
+- [x] Chat exports: WhatsApp `.txt` exports become one section per day; Markdown chat exports
+      work as they are
+- [x] Notes in `.md` / `.markdown`; one output file per source, so `notes.md` and `notes.pdf` do
+      not collide
+- [x] Keyword search (BM25) is the search (Phase 3)
+- [ ] Later, optional: web pages, project repositories, scanned PDFs (OCR), Word files
 
 ## Phase 8 — Intelligent personal assistant  `[ ]`
 

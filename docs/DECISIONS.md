@@ -247,3 +247,20 @@ searching again with keywords informed by the conversation so far.
 **Consequences:** Nothing new to host or maintain. A web or phone UI stays an optional later
 item.
 
+---
+
+## ADR-015 — Every source becomes Markdown first
+
+**Status:** Accepted (19 Dec 2026)
+
+**Context:** Phase 7 adds PDFs, text files and chat exports. Each new type could have needed its
+own chunker.
+
+**Decision:** A loader turns each file into Markdown with headings (a title, then one section
+per PDF page or per chat day). Cleaning, chunking, `as_of` dates and search stay exactly as they
+are. pypdf is added as the one new dependency: pure Python, works on Python 3.14, and reads text
+PDFs without system libraries. Scanned PDFs without a text layer give no text and a warning.
+
+**Consequences:** Adding a type later means one new loader function. Chat days become headings,
+so each day's messages are searchable as one piece.
+
