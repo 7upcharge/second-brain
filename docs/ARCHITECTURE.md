@@ -141,3 +141,15 @@ running process for no benefit at this scale. Revisit only if search becomes mea
 `data/eval/questions.json` (private, git-ignored) holds real questions paired with the chunk IDs that should be
 returned. A script reports how often the right chunk appears in the top 5. Every change to
 chunking, embedding model, or retrieval is judged against this — not by "it looks right".
+
+## v1.0 additions
+
+- **Loaders** (`app/ingestion/loaders.py`): `.md`, `.txt` (WhatsApp exports grouped by day),
+  `.pdf` (one section per page) all become Markdown before cleaning and chunking (ADR-015).
+- **`as_of`** on every chunk: date from the deepest dated heading or the file name (ADR-013).
+- **Memory** (`app/memory/`): `remember.py` appends dated facts to
+  `data/documents/memories/YYYY-MM.md`; `review.py` finds duplicates and same-topic pairs.
+- **Assistant** (`app/assistant/topics.py`): knowledge map of topics, sizes and dates (ADR-016).
+- **Skills** (`.claude/skills/`): `ask-second-brain`, `remember`, `review-memory`, `review-me`,
+  `what-next`. Claude Code is the chat interface (ADR-014).
+

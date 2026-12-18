@@ -103,7 +103,19 @@ No LLM call in the code (ADR-011).
 - [x] Keyword search (BM25) is the search (Phase 3)
 - [ ] Later, optional: web pages, project repositories, scanned PDFs (OCR), Word files
 
-## Phase 8 — Intelligent personal assistant  `[ ]`
+## Phase 8 — Intelligent personal assistant  `[x]`
 
-Progress tracking, goal tracking, decision recall, idea linking, knowledge-gap detection,
-learning summaries, project help, context-aware recommendations.
+- [x] Knowledge map: `run_topics.py` lists every topic with size, `as_of` date and thin
+      topics; `--since` shows what changed recently (ADR-016)
+- [x] Progress and goal tracking, decision recall, idea linking, knowledge gaps, learning
+      summaries: the `review-me` skill
+- [x] Context-aware recommendations and project help: the `what-next` skill
+- [ ] Later, optional: scheduled weekly reviews saved as memories
+
+---
+
+## v1.0 — 19 Dec 2026
+
+All eight phases are done in a simple, tested form. Optional extras left for later: real
+embeddings (Voyage AI or similar), a web or phone UI, web pages and repositories as sources,
+OCR for scanned PDFs, relationships between memories, scheduled reviews.

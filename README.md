@@ -1,106 +1,96 @@
-# Second Brain — Phase 2.2 Document Ingestion Pipeline
+# Second Brain
 
-A lightweight, section-aware document ingestion pipeline for **Second Brain** built using pure Python standard library utilities.
+A personal knowledge system that reads my notes, so an AI can answer questions about me from
+real context instead of guessing. It runs on a laptop with 8 GB RAM: plain Python, no vector
+database, no AI model or API key in the code. **Claude Code is the brain**: it turns questions
+into searches, reads the matching notes, and answers with sources and dates.
 
----
+> Status: **v1.0**. All eight roadmap phases are done in a simple, tested form.
+> See [docs/ROADMAP.md](docs/ROADMAP.md) for details and the optional extras left.
 
-## Features & Architecture
+## What it can do
 
-1. **Document Detection**: Scans `data/documents/` recursively for `.md` files.
-2. **UTF-8 Reading & Cleaning**: Strips trailing whitespace, unprintable characters, and excessive blank line padding while preserving Markdown semantics (headings, list items, code blocks, blockquotes).
-3. **Section-Aware Chunking**: Splits text into semantic chunks bounded by Markdown heading sections (`#`, `##`, `###`) with size thresholds.
-4. **Rich Metadata Annotation**: Every chunk includes 7 standard metadata attributes:
-   - `chunk_id`
-   - `source`
-   - `file_name`
-   - `file_type`
-   - `section`
-   - `chunk_index`
-   - `created_at`
-5. **JSON Storage**: Output chunks are persisted to `data/processed/<file_name>.json`.
+| Ask Claude Code | What happens |
+|---|---|
+| "What are my career goals?" | searches the notes and answers, naming each source heading and date |
+| "Remember that I want to learn Rust." | saves a dated memory; newer facts win over older ones |
+| "Is anything in my notes out of date?" | lists duplicates and topics that may disagree |
+| "Give me a review of where I stand." | goals, progress, decisions, connections, gaps, next 3 steps |
+| "What should I learn next?" | up to 3 recommendations based on my goals, skills and constraints |
 
----
+## How it works
 
-## Quick Start & Ingestion Command
+```
+documents (.md .txt .pdf, WhatsApp exports)
+  → loaders (everything becomes Markdown)  → clean → chunk by heading
+  → metadata: stable id, content hash, heading path, "as of" date
+  → data/processed/*.json
 
-### 1. Ingest Documents
-To run the document ingestion pipeline on all `.md` files in `data/documents/`:
-
-```bash
-python run_ingestion.py
+question → Claude Code skill → 3-5 keyword queries
+  → BM25 search (strict when several queries) → top chunks with dates
+  → Claude Code answers only from them, citing headings
 ```
 
-Optional arguments:
-```bash
-python run_ingestion.py --docs-dir data/documents --output-dir data/processed
+Search quality is measured, not guessed: on 20 private questions about me (3 of them with no
+answer in the notes), the skill-style search finds the right note in the top 5 for 20/20 and
+returns nothing for all 3 unanswerable questions. Plain one-line questions score 15/20, which
+is why Claude rewrites the question first.
+
+## Setup (Windows, PowerShell)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
 
----
+Put your notes in `data/documents/`, then:
 
-## Ask your Second Brain
-
-1. Put your notes (`.md` files) in `data/documents/` and run `python run_ingestion.py`.
-2. Open Claude Code in this folder and ask a question about yourself, for example
-   "What are my career goals?". The `ask-second-brain` skill turns the question into several
-   keyword queries, searches your notes, and answers with the headings it used.
-3. Or search directly. Each argument is one query; results from all queries are combined:
-
-```bash
-python run_search.py "career goals" "future plans"
-python run_search.py --top-k 3 --json "career goals" "future plans"
+```powershell
+python run_ingestion.py        # process documents into searchable pieces
+claude                         # open Claude Code here and ask
 ```
 
-Search is keyword-based (BM25). There is no AI model or API key in the code; Claude Code
-reads the results and writes the answer (see ADR-011 in `docs/DECISIONS.md`).
+## Commands
 
-To measure search quality, write questions with expected chunk IDs in `data/eval/questions.json`
-(private) and run `python run_eval.py`. It prints the hit rate @5. A starting template is in
-`docs/examples/eval-questions.example.json`; copy real chunk IDs from `python run_search.py --json "..."`.
+| Command | Purpose |
+|---|---|
+| `python run_ingestion.py` | read `data/documents/` into `data/processed/` |
+| `python run_search.py "career goals" "career"` | keyword search; `--json` for Claude Code |
+| `python run_remember.py --topic Career "fact"` | save a dated memory and refresh the notes |
+| `python run_review.py` | duplicates and topics that may disagree |
+| `python run_topics.py` | knowledge map: every topic, size, date, thin topics |
+| `python run_eval.py` | hit rate @5 on `data/eval/questions.json` (private) |
+| `python -m unittest discover -s tests` | run the tests (no network needed) |
 
----
+Claude Code skills in `.claude/skills/`: `ask-second-brain`, `remember`, `review-memory`,
+`review-me`, `what-next`.
 
-## Verification & Testing
+## Project layout
 
-To run the automated test suite and confirm successful ingestion:
-
-```bash
-python -m unittest discover -s tests
+```
+app/
+  ingestion/   loaders.py, cleaner.py, chunker.py, dates.py, pipeline.py
+  retrieval/   keyword.py (BM25), evaluate.py, search.py (cosine, for later embeddings)
+  embeddings/  base.py (interface), fake.py (tests)
+  storage/     store.py (SQLite, for later embeddings)
+  memory/      remember.py, review.py
+  assistant/   topics.py
+.claude/skills/  the five Claude Code skills
+docs/          roadmap, architecture, decisions (ADRs), handoff
+tests/         unittest suite with made-up content
+data/          personal notes, processed chunks, evaluation set — git-ignored, never committed
 ```
 
-or run the test file directly:
+## Privacy
 
-```bash
-python tests/test_ingestion.py
-```
+Everything under `data/` is personal and git-ignored. The code sends nothing anywhere. When
+you ask Claude Code a question, the matching note pieces are read by Claude, like any other
+file in a Claude Code session.
 
----
+## Docs
 
-## Directory Structure
-
-```text
-second-brain/
-├── app/
-│   └── ingestion/
-│       ├── cleaner.py      # Markdown text cleaning
-│       ├── chunker.py      # Section-aware chunking & metadata builder
-│       └── pipeline.py     # Pipeline orchestrator
-├── data/
-│   ├── documents/          # Input Markdown files (e.g., my-notes.md)
-│   └── processed/          # Ingested JSON chunk files (e.g., my-notes.json)
-├── tests/
-│   └── test_ingestion.py   # Test suite
-├── README.md               # Documentation & CLI instructions
-└── run_ingestion.py        # CLI entry point
-```
-
----
-
-## Project Docs & Privacy
-
-- [docs/ROADMAP.md](docs/ROADMAP.md): phases and current status
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): target design
-- [docs/DECISIONS.md](docs/DECISIONS.md): architecture decisions
+- [docs/ROADMAP.md](docs/ROADMAP.md): phases and status
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): design and data contracts
+- [docs/DECISIONS.md](docs/DECISIONS.md): every architectural decision and why
 - [docs/HANDOFF.md](docs/HANDOFF.md): vision and working agreement
-
-`data/` holds personal documents and is git-ignored. Add your own `.md` files to
-`data/documents/` to use the pipeline.

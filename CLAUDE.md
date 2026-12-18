@@ -13,7 +13,7 @@ Read these before doing any non-trivial work:
 
 ## Current phase
 
-**Phase 3 — Search** (Phase 2 ingestion is done; keyword search with BM25 and Claude Code as the brain, ADR-011; real embeddings are a later option).
+**v1.0 done** (all eight phases; see docs/ROADMAP.md for optional extras).
 (Update this line whenever the phase changes.)
 
 ## Environment
@@ -59,7 +59,9 @@ Read these before doing any non-trivial work:
 | `app/embeddings`  | turn text into vectors (one provider per file)    | storage, retrieval      |
 | `app/storage`     | persist chunks, vectors, metadata                 | which provider was used |
 | `app/retrieval`   | query embedding + similarity + ranking            | how storage is built    |
-| Claude Code skill | read retrieved chunks, answer, cite sources       | (no LLM call in code)   |
+| `app/memory`      | save dated memories, find duplicates/conflicts    | retrieval internals     |
+| `app/assistant`   | knowledge map of topics                           | retrieval internals     |
+| Claude Code skills| read retrieved chunks, answer, cite sources       | (no LLM call in code)   |
 
 Modules talk through plain data records (see `docs/ARCHITECTURE.md`), not shared internals.
 
@@ -72,6 +74,7 @@ python run_ingestion.py               # process data/documents/ (works today)
 python run_search.py "your question"  # keyword search (BM25); add --json for Claude Code
 python run_remember.py --topic Career "fact"  # save a dated memory
 python run_review.py                 # duplicates and possible conflicts
+python run_topics.py                 # knowledge map: topics, size, dates, thin topics
 python run_eval.py                   # retrieval hit rate on data/eval/questions.json
 python run_eval.py                    # hit rate @5 from data/eval/questions.json
 ```

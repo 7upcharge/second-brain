@@ -264,3 +264,19 @@ PDFs without system libraries. Scanned PDFs without a text layer give no text an
 **Consequences:** Adding a type later means one new loader function. Chat days become headings,
 so each day's messages are searchable as one piece.
 
+---
+
+## ADR-016 — The assistant is skills over a knowledge map
+
+**Status:** Accepted (19 Dec 2026)
+
+**Context:** Phase 8 asks for progress and goal tracking, decision recall, idea linking, gap
+detection and recommendations. Each could be its own subsystem.
+
+**Decision:** The code provides one new measurement, the knowledge map (`run_topics.py`: topics,
+size, date, thin topics). Everything else is Claude Code skills (`review-me`, `what-next`) that
+combine the map with keyword search and the dated facts, and must cite the notes they use.
+
+**Consequences:** No new storage or models. The quality of reviews depends on the notes: undated
+or thin notes give weaker reviews, and the skills say so instead of guessing.
+
