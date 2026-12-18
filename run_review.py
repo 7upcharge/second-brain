@@ -47,7 +47,7 @@ def format_text(title: str, pairs: List[Pair]) -> List[str]:
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Second Brain memory review")
     parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
-    parser.add_argument("--processed-dir", default="data/processed")
+    parser.add_argument("--processed-dir", default=str(project_root / "data/processed"))
     args = parser.parse_args(argv)
 
     chunks = load_chunks(Path(args.processed_dir))

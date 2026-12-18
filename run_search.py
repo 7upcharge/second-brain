@@ -82,7 +82,7 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("queries", nargs="+", help="one or more queries (each argument is one query)")
     parser.add_argument("--top-k", type=int, default=5, help="number of results (default: 5)")
     parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
-    parser.add_argument("--processed-dir", default="data/processed",
+    parser.add_argument("--processed-dir", default=str(project_root / "data/processed"),
                         help="folder with chunk JSON files (default: data/processed)")
     args = parser.parse_args(argv)
     if args.top_k < 1:

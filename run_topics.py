@@ -27,7 +27,7 @@ def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Second Brain knowledge map")
     parser.add_argument("--since", help="only topics dated on or after this date (YYYY-MM-DD or YYYY-MM)")
     parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
-    parser.add_argument("--processed-dir", default="data/processed")
+    parser.add_argument("--processed-dir", default=str(project_root / "data/processed"))
     args = parser.parse_args(argv)
 
     chunks = load_chunks(Path(args.processed_dir))

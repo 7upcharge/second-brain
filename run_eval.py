@@ -27,8 +27,8 @@ from run_search import load_chunks
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Second Brain retrieval evaluation")
     parser.add_argument("--top-k", type=int, default=5, help="results per question (default: 5)")
-    parser.add_argument("--eval-file", default="data/eval/questions.json")
-    parser.add_argument("--processed-dir", default="data/processed")
+    parser.add_argument("--eval-file", default=str(project_root / "data/eval/questions.json"))
+    parser.add_argument("--processed-dir", default=str(project_root / "data/processed"))
     args = parser.parse_args(argv)
     if args.top_k < 1:
         parser.error("--top-k must be at least 1")
