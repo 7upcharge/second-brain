@@ -44,7 +44,8 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Put your notes in `data/documents/`, then:
+Put your notes in `data/documents/`. To also search notes kept elsewhere, list those
+folders in `data/sources.txt`, one per line. Then:
 
 ```powershell
 python run_ingestion.py        # process documents into searchable pieces
@@ -61,6 +62,8 @@ claude                         # open Claude Code here and ask
 | `python run_review.py` | duplicates and topics that may disagree |
 | `python run_topics.py` | knowledge map: every topic, size, date, thin topics |
 | `python run_eval.py` | hit rate @5 on `data/eval/questions.json` (private) |
+| `python run_digest.py --since 2026-12-18` | redacted digest of Claude Code conversations, for automatic capture |
+| `python run_remember.py --auto "fact"` | save an automatically captured fact under `memories/auto/` |
 | `python -m unittest discover -s tests` | run the tests (no network needed) |
 
 Claude Code skills in `.claude/skills/`: `ask-second-brain`, `remember`, `review-memory`,

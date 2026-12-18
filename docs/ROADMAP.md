@@ -119,3 +119,21 @@ No LLM call in the code (ADR-011).
 All eight phases are done in a simple, tested form. Optional extras left for later: real
 embeddings (Voyage AI or similar), a web or phone UI, web pages and repositories as sources,
 OCR for scanned PDFs, relationships between memories, scheduled reviews.
+
+---
+
+## v1.1 — Automatic capture  `[x]`
+
+Goal: Second Brain stays up to date without the user typing "remember" (ADR-017, ADR-018).
+
+- [x] Extra source folders: `data/sources.txt` (private) or `run_ingestion.py --include-dir`;
+      outputs under `data/processed/_extra/<folder>/`; hidden and tool folders skipped
+- [x] Outputs of deleted documents are removed on every run (never for a folder that was not
+      read, and never when a folder is missing)
+- [x] All commands work from any folder (defaults point inside the project)
+- [x] `run_digest.py`: a redacted digest of Claude Code conversations (user messages and
+      written replies only; tool output, thinking and system text dropped; secrets masked)
+- [x] `run_remember.py --auto`: captured facts go to `data/documents/memories/auto/`
+- [x] A daily job on the laptop reads the digest, calendar and git history, and saves only
+      lasting facts (set up outside this repository)
+

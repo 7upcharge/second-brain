@@ -280,3 +280,44 @@ combine the map with keyword search and the dated facts, and must cite the notes
 **Consequences:** No new storage or models. The quality of reviews depends on the notes: undated
 or thin notes give weaker reviews, and the skills say so instead of guessing.
 
+---
+
+## ADR-017 — Extra source folders, and pruning stale outputs
+
+**Status:** Accepted (20 Dec 2026)
+
+**Context:** The user keeps other Markdown notes outside `data/documents` (a personal
+operating-system folder with project and internship notes). Copying them would go stale.
+Separately, deleting a document left its processed JSON behind, so deleted notes stayed
+searchable.
+
+**Decision:** The pipeline also reads folders listed in `data/sources.txt` or given with
+`--include-dir`, in place, skipping hidden and tool folders. Their chunks get the source
+`<folder name>/<path>` and are saved under `data/processed/_extra/<folder name>/`. After a run,
+processed files whose document no longer exists are deleted, but only inside folders that were
+read in that run, and nothing is deleted if a listed folder is missing.
+
+**Consequences:** One search covers all notes. A run without the extra folders leaves their
+outputs alone.
+
+---
+
+## ADR-018 — Automatic capture from conversations
+
+**Status:** Accepted (20 Dec 2026)
+
+**Context:** Facts only reach the Second Brain when the user says "remember". The user wants
+what they do every day to be captured without asking.
+
+**Decision:** `run_digest.py` turns recent Claude Code conversation files
+(`~/.claude/projects/*/*.jsonl`) into a short digest: user messages and Claude's written replies
+only, shortened, with key-, token-, password- and code-like strings masked; automated job
+conversations are skipped. A daily job on the user's laptop gives Claude Code the digest plus
+calendar and git history; Claude Code saves only lasting facts (decisions, goals, finished work,
+new skills, interviews) with `run_remember.py --auto`, into `memories/auto/` so they are easy
+to check. No code here calls a model or sends data anywhere.
+
+**Consequences:** The memory grows daily without effort. What counts as "lasting" is a judgement
+by Claude Code; the user checks the daily list and corrects it. Gmail and Slack are left out
+for now because they mostly hold other people's messages.
+
