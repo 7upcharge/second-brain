@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 MAX_FACT_CHARS = 1000
 DEFAULT_TOPIC = "Notes"
 MEMORY_DIR = "memories"
+AUTO_DIR = "auto"  # memories captured automatically, kept apart so they are easy to check
 
 
 class MemorySaveError(ValueError):
@@ -73,19 +74,22 @@ def already_saved(docs_dir: Path, fact: str) -> bool:
 
 
 def remember(docs_dir: Path, fact: str, topic: str = DEFAULT_TOPIC,
-             today: date | None = None) -> RememberResult:
-    """Append the fact under a dated topic heading in this month's memory file."""
+             today: date | None = None, auto: bool = False) -> RememberResult:
+    """Append the fact under a dated topic heading in this month's memory file.
+    Automatically captured facts go to memories/auto/ instead."""
     fact = clean_fact(fact)
     topic = clean_topic(topic)
     today = today or date.today()
-    path = docs_dir / MEMORY_DIR / f"{today:%Y-%m}.md"
+    folder = docs_dir / MEMORY_DIR / AUTO_DIR if auto else docs_dir / MEMORY_DIR
+    path = folder / f"{today:%Y-%m}.md"
 
     if already_saved(docs_dir, fact):
         return RememberResult(path=path, added=False, reason="already saved")
 
     heading = f"## {topic} ({today.day} {today:%b %Y})"
     path.parent.mkdir(parents=True, exist_ok=True)
-    existing = path.read_text(encoding="utf-8") if path.exists() else f"# Memories, {today:%B %Y}\n"
+    existing = path.read_text(encoding="utf-8") if path.exists() else (f"# Memories captured automatically, {today:%B %Y}\n" if auto
+                                                         else f"# Memories, {today:%B %Y}\n")
     lines = existing.rstrip("\n").split("\n")
     last_heading = next((line for line in reversed(lines) if line.startswith("## ")), None)
     if last_heading == heading:
