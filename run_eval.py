@@ -61,4 +61,6 @@ def main(argv: List[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Windows pipes default to cp1252, which cannot print emoji or arrows in notes
+    sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
