@@ -85,5 +85,20 @@ class RunSearchTests(unittest.TestCase):
         self.assertIn("run_ingestion.py", err.getvalue())
 
 
+class LoadChunksTests(unittest.TestCase):
+    def test_copies_in_extra_folders_are_skipped(self):
+        import tempfile
+        from run_search import load_chunks
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "_extra" / "os").mkdir(parents=True)
+            original = {"chunk_id": "main", "content_hash": "h1", "content": "x", "source": "me.md"}
+            copy = dict(original, chunk_id="copy", source="os/me.md")
+            other = {"chunk_id": "other", "content_hash": "h2", "content": "y", "source": "os/b.md"}
+            (base / "me.json").write_text(json.dumps([original]), encoding="utf-8")
+            (base / "_extra" / "os" / "a.json").write_text(json.dumps([copy, other]), encoding="utf-8")
+            self.assertEqual([c["chunk_id"] for c in load_chunks(base)], ["main", "other"])
+
+
 if __name__ == "__main__":
     unittest.main()

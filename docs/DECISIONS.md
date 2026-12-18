@@ -321,3 +321,24 @@ to check. No code here calls a model or sends data anywhere.
 by Claude Code; the user checks the daily list and corrects it. Gmail and Slack are left out
 for now because they mostly hold other people's messages.
 
+---
+
+## ADR-019 — Skip copied notes in search; a match must carry more than half
+
+**Status:** Accepted (20 Dec 2026)
+
+**Context:** After adding an extra notes folder, the evaluation fell from 20/20 to 17/20. The
+extra folder held a copy of a main note, so every fact appeared twice and pushed other answers
+out of the top 5. And "favourite car colour" matched two unrelated notes, one containing "car"
+and one "color": each word carried exactly half of the query's weight, which passed the
+"at least half" rule of ADR-012.
+
+**Decision:** Search loads main documents first and skips any later chunk with the same content
+hash. With several queries, a chunk must now carry more than half of a query's IDF weight, so of
+two equally rare words both must match. Answers from project READMEs in the extra folder were
+added to the evaluation set as correct.
+
+**Consequences:** Evaluation is back to 20/20 with skill-style queries across both folders, and
+plain questions went from 15/20 to 16/20. Duplicates still exist on disk; only search ignores
+them.
+

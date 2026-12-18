@@ -26,17 +26,34 @@ logger = logging.getLogger(__name__)
 PREVIEW_CHARS = 200
 
 
+def _main_documents_first(path: Path) -> tuple:
+    """Sort key: data/documents outputs before extra-folder outputs (_extra/), then by path."""
+    return ("_extra" in path.parts, str(path))
+
+
 def load_chunks(processed_dir: Path) -> List[Dict[str, Any]]:
-    """Read every chunk from all JSON files under processed_dir (recursively, sorted)."""
+    """Read every chunk from all JSON files under processed_dir (recursively). Main documents
+    come first; a chunk whose exact text already appeared (same content hash, for example a
+    copied note in an extra folder) is skipped, so copies never crowd out other results."""
     chunks: List[Dict[str, Any]] = []
-    for path in sorted(processed_dir.rglob("*.json")):
+    seen_hashes = set()
+    for path in sorted(processed_dir.rglob("*.json"), key=_main_documents_first):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as error:
             logger.warning("Skipping unreadable file %s: %s", path.name, error)
             continue
-        if isinstance(data, list):
-            chunks.extend(item for item in data if isinstance(item, dict))
+        if not isinstance(data, list):
+            continue
+        for item in data:
+            if not isinstance(item, dict):
+                continue
+            content_hash = item.get("content_hash")
+            if content_hash and content_hash in seen_hashes:
+                continue
+            if content_hash:
+                seen_hashes.add(content_hash)
+            chunks.append(item)
     return chunks
 
 

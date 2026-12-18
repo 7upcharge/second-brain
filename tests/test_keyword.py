@@ -52,6 +52,13 @@ class KeywordSearchTests(unittest.TestCase):
         # "blood" appears nowhere, so matching only "group" must not count
         self.assertEqual(index.search(["blood group", "blood type"]), [])
 
+    def test_half_of_two_rare_words_is_not_enough(self):
+        chunks = [make_chunk("x", ["Dataset"], "Photos of a damaged car."),
+                  make_chunk("y", ["Design"], "High color contrast for readability."),
+                  make_chunk("z", ["Food"], "I cook pasta.")]
+        index = KeywordIndex(chunks)
+        self.assertEqual(index.search(["car color", "car colour"]), [])
+
     def test_single_plain_query_stays_lenient(self):
         results = self.index.search(["guitar lessons"])
         self.assertEqual([r.chunk["chunk_id"] for r in results], ["a"])

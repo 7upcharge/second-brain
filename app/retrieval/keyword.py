@@ -17,7 +17,8 @@ K1 = 1.5
 B = 0.75
 RRF_K = 60
 # With several queries (the way Claude Code searches), a chunk counts for a query only if its
-# matched terms carry at least this share of the query's total IDF weight. Rare words weigh
+# matched terms carry more than this share of the query's total IDF weight (two equally
+# rare words: both must match). Rare words weigh
 # more, so one common word ("group", "type") is not enough when the important word ("blood")
 # appears nowhere in the notes. A single plain query stays lenient, because a natural question
 # usually contains words the notes never use (ADR-012).
@@ -87,11 +88,11 @@ class KeywordIndex:
 
     def _rank_one(self, query: str, strict: bool) -> List[int]:
         """Chunk indexes that match the query, best first; ties keep chunk order.
-        When strict, a chunk must also reach MIN_COVERAGE of the query's weight."""
+        When strict, a chunk must also carry more than MIN_COVERAGE of the query weight."""
         terms = list(dict.fromkeys(tokenize(query)))
         scored = [(self._bm25(i, terms), i) for i in range(len(self._chunks))]
         matched = [(s, i) for s, i in scored
-                   if s > 0 and (not strict or self._coverage(i, terms) >= MIN_COVERAGE)]
+                   if s > 0 and (not strict or self._coverage(i, terms) > MIN_COVERAGE)]
         matched.sort(key=lambda pair: (-pair[0], pair[1]))
         return [i for _, i in matched]
 
