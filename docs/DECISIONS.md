@@ -190,3 +190,24 @@ answers, so the code does not need to call any LLM.
 **Consequences:** No model download, no key, no network, nothing private leaves the machine
 except what Claude Code itself reads. Recall depends on word overlap, so query expansion by
 Claude Code matters. The old Phase 4 (RAG with an LLM client) becomes a Claude Code skill.
+
+---
+
+## ADR-012 — Strict matching when Claude sends several queries
+
+**Status:** Accepted (19 Dec 2026)
+
+**Context:** The first evaluation showed that BM25 returns a chunk as soon as one query word
+appears in it. "What's my blood group?" matched two unrelated chunks through the words "group"
+and "type", although "blood" appears nowhere. Claude Code could then answer from the wrong note.
+
+**Decision:** When the search gets several queries (the way the skill searches), a chunk counts
+for a query only if its matched words carry at least half of that query's IDF weight. Rare words
+weigh more, so a missing important word blocks the match. A single plain query stays lenient,
+because a natural question usually contains words the notes never use. The skill always adds one
+or two single-word queries, which cover themselves fully, so exact topics still get through.
+
+**Consequences:** On the private evaluation set, Claude-style queries went from 19/20 to 20/20,
+and all questions without an answer now return nothing. Plain questions stay at 15/20. The rule
+lives in `app/retrieval/keyword.py` (`MIN_COVERAGE`) with tests.
+

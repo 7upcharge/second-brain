@@ -34,7 +34,7 @@ Goal: Markdown documents become clean, meaningful chunks with metadata.
 
 **Done when:** re-running ingestion on an unchanged document gives identical chunk IDs and hashes.
 
-## Phase 3 — Semantic memory  `[ ]`
+## Phase 3 — Search  `[x]`
 
 Goal: `python3 run_search.py "What are my career goals?"` returns the right chunks with scores.
 
@@ -52,9 +52,10 @@ Goal: `python3 run_search.py "What are my career goals?"` returns the right chun
       - with keyword queries written the way the skill writes them: 19/20 (95%)
       - with the plain question only: 15/20 (75%)
       The queries were written by someone who knew the note headings, so 95% is optimistic.
-- [ ] Irrelevant questions must return nothing: today a single common word (for example "group"
-      or "type") is enough to return weak matches, so "What's my blood group?" returned two
-      unrelated chunks. Add a minimum relevance rule and a test, then re-run `run_eval.py`.
+- [x] Irrelevant questions return nothing (ADR-012): with several queries a chunk must carry at
+      least half of a query's IDF weight, so one common word is no longer enough. A single plain
+      query stays lenient. Result (19 Dec 2026), hit rate @5: Claude-style queries 20/20 (100%),
+      including all 3 questions the notes cannot answer; plain questions 15/20 (75%).
 - [x] Tests (no network)
 - [ ] Later, optional: real embedding provider (batching, retries, clear errors) — needs a new
       decision, API key and approval; the interface, fake provider, store and cosine search are ready

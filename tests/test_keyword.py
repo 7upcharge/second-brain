@@ -46,6 +46,22 @@ class KeywordSearchTests(unittest.TestCase):
     def test_no_matching_words_returns_nothing(self):
         self.assertEqual(self.index.search(["quantum physics"]), [])
 
+    def test_common_word_alone_is_not_enough(self):
+        chunks = CHUNKS + [make_chunk("e", ["Team"], "I joined a reading group last year.")]
+        index = KeywordIndex(chunks)
+        # "blood" appears nowhere, so matching only "group" must not count
+        self.assertEqual(index.search(["blood group", "blood type"]), [])
+
+    def test_single_plain_query_stays_lenient(self):
+        results = self.index.search(["guitar lessons"])
+        self.assertEqual([r.chunk["chunk_id"] for r in results], ["a"])
+
+    def test_several_queries_need_the_important_words(self):
+        # a one-word query covers itself fully, so synonyms still find the chunk
+        results = self.index.search(["guitar lessons", "guitar"])
+        self.assertEqual([r.chunk["chunk_id"] for r in results], ["a"])
+        self.assertEqual(self.index.search(["violin lessons", "piano lessons"]), [])
+
     def test_only_stop_words_returns_nothing(self):
         self.assertEqual(self.index.search(["what is the"]), [])
 

@@ -16,6 +16,12 @@ logger = logging.getLogger(__name__)
 K1 = 1.5
 B = 0.75
 RRF_K = 60
+# With several queries (the way Claude Code searches), a chunk counts for a query only if its
+# matched terms carry at least this share of the query's total IDF weight. Rare words weigh
+# more, so one common word ("group", "type") is not enough when the important word ("blood")
+# appears nowhere in the notes. A single plain query stays lenient, because a natural question
+# usually contains words the notes never use (ADR-012).
+MIN_COVERAGE = 0.5
 
 STOP_WORDS = frozenset(
     """a an and are as at be been but by can could did do does for from had has have he her his
@@ -71,11 +77,21 @@ class KeywordIndex:
                 score += self._idf(term) * tf * (K1 + 1) / (tf + K1 * norm)
         return score
 
-    def _rank_one(self, query: str) -> List[int]:
-        """Chunk indexes that match the query, best first; ties keep chunk order."""
+    def _coverage(self, index: int, terms: List[str]) -> float:
+        """Share of the query's IDF weight that this chunk contains (0.0 to 1.0)."""
+        total = sum(self._idf(term) for term in terms)
+        if total <= 0:
+            return 0.0
+        counts = self._term_counts[index]
+        return sum(self._idf(term) for term in terms if counts.get(term)) / total
+
+    def _rank_one(self, query: str, strict: bool) -> List[int]:
+        """Chunk indexes that match the query, best first; ties keep chunk order.
+        When strict, a chunk must also reach MIN_COVERAGE of the query's weight."""
         terms = list(dict.fromkeys(tokenize(query)))
         scored = [(self._bm25(i, terms), i) for i in range(len(self._chunks))]
-        matched = [(s, i) for s, i in scored if s > 0]
+        matched = [(s, i) for s, i in scored
+                   if s > 0 and (not strict or self._coverage(i, terms) >= MIN_COVERAGE)]
         matched.sort(key=lambda pair: (-pair[0], pair[1]))
         return [i for _, i in matched]
 
@@ -83,9 +99,10 @@ class KeywordIndex:
         """Combine the rankings of all queries (reciprocal rank fusion), return up to top_k."""
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
+        strict = len(queries) > 1
         fused: Dict[int, float] = {}
         for query in queries:
-            for position, index in enumerate(self._rank_one(query), start=1):
+            for position, index in enumerate(self._rank_one(query, strict), start=1):
                 fused[index] = fused.get(index, 0.0) + 1.0 / (RRF_K + position)
         ordered = sorted(fused.items(), key=lambda item: (-item[1], item[0]))[:top_k]
         return [

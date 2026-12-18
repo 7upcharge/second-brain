@@ -11,7 +11,9 @@ in `data/processed/`. Search is keyword-based (BM25), so you must supply good ke
 ## Steps
 
 1. Turn the question into 3 to 5 short keyword queries: the main words, synonyms, related
-   words, and likely headings. Example: "What are my career goals?" becomes
+   words, and likely headings. Always include one or two queries that are a single important
+   word (for example `"subjects"` or `"coffee"`). With several queries, a note must match the
+   important words of a query, so a one-word query is what lets an exact topic through. Example: "What are my career goals?" becomes
    `"career goals"`, `"job plans future"`, `"work ambition"`, `"become lead"`.
 2. Run the search from the repository folder (on the user's Windows laptop use
    `.venv\Scripts\python.exe` instead of `python`):
