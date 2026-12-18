@@ -47,7 +47,14 @@ Goal: `python3 run_search.py "What are my career goals?"` returns the right chun
 - [x] `retrieval/search.py` — normalized cosine, top-K, minimum score
 - [x] `run_search.py` CLI — prints rank, score, heading, source, text preview; `--json` for Claude Code
 - [x] Hit-rate script: `run_eval.py` + `retrieval/evaluate.py` (hit rate @K; irrelevant questions must return nothing)
-- [ ] Evaluation set in `data/eval/questions.json` (private, written by the user): 15–20 real questions with expected chunk IDs
+- [x] Evaluation set in `data/eval/questions.json` (private): 20 real questions, 3 of them with no
+      answer in the notes. First result (19 Dec 2026), hit rate @5:
+      - with keyword queries written the way the skill writes them: 19/20 (95%)
+      - with the plain question only: 15/20 (75%)
+      The queries were written by someone who knew the note headings, so 95% is optimistic.
+- [ ] Irrelevant questions must return nothing: today a single common word (for example "group"
+      or "type") is enough to return weak matches, so "What's my blood group?" returned two
+      unrelated chunks. Add a minimum relevance rule and a test, then re-run `run_eval.py`.
 - [x] Tests (no network)
 - [ ] Later, optional: real embedding provider (batching, retries, clear errors) — needs a new
       decision, API key and approval; the interface, fake provider, store and cosine search are ready
