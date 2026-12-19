@@ -40,6 +40,14 @@ class KeywordResult:
     chunk: Dict[str, Any]
 
 
+@dataclass
+class RelatedResult:
+    rank: int
+    score: float
+    chunk: Dict[str, Any]
+    shared_terms: List[str]
+
+
 def tokenize(text: str) -> List[str]:
     """Lowercase word tokens without stop words."""
     return [word for word in _WORD.findall(text.lower()) if word not in STOP_WORDS]
@@ -95,6 +103,32 @@ class KeywordIndex:
                    if s > 0 and (not strict or self._coverage(i, terms) > MIN_COVERAGE)]
         matched.sort(key=lambda pair: (-pair[0], pair[1]))
         return [i for _, i in matched]
+
+    def related(self, chunk_id: str, top_k: int = 5, n_terms: int = 8,
+                min_shared: int = 2) -> List[RelatedResult]:
+        """The other chunks most related to one chunk: BM25 with that chunk's rarest terms
+        (highest term frequency x IDF). A chunk must share at least min_shared of them."""
+        if top_k < 1:
+            raise ValueError("top_k must be at least 1")
+        position = next((i for i, c in enumerate(self._chunks)
+                         if c.get("chunk_id") == chunk_id), None)
+        if position is None:
+            raise KeyError(f"No chunk with id {chunk_id!r}")
+        counts = self._term_counts[position]
+        ranked_terms = sorted(counts, key=lambda t: (-counts[t] * self._idf(t), t))
+        terms = ranked_terms[:n_terms]
+        own_hash = self._chunks[position].get("content_hash")
+        found = []
+        for i, chunk in enumerate(self._chunks):
+            if i == position or (own_hash and chunk.get("content_hash") == own_hash):
+                continue
+            shared = [t for t in terms if self._term_counts[i].get(t)]
+            if len(shared) < min_shared:
+                continue
+            found.append((self._bm25(i, terms), i, shared))
+        found.sort(key=lambda item: (-item[0], item[1]))
+        return [RelatedResult(rank=n, score=score, chunk=self._chunks[i], shared_terms=shared)
+                for n, (score, i, shared) in enumerate(found[:top_k], start=1)]
 
     def search(self, queries: Sequence[str], top_k: int = 5) -> List[KeywordResult]:
         """Combine the rankings of all queries (reciprocal rank fusion), return up to top_k."""

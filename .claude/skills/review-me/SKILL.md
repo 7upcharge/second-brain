@@ -20,6 +20,10 @@ their Second Brain notes. On the user's Windows laptop run Python as `.venv\Scri
    - learning: `"learning"`, `"skills"`, `"study"`
    - decisions: `"decided"`, `"decision"`, `"chose"`, `"switch"`
    Use `--top-k 8` for these broad searches.
+   For **Connections**, take the chunk ids of two or three important notes from the searches
+   and run `python run_related.py <chunk_id> --json --top-k 3` for each. A related note from
+   another file or topic, with its shared words, is a connection worth naming; a related note
+   from the same heading is not.
 3. Write the review in very simple language, under 15 lines, with these parts:
    - **Where you stand**: current goals, newest first (use `as_of`; a dated fact beats an
      undated one).

@@ -369,3 +369,21 @@ the page `<title>` is the document title when the page has no leading heading. F
 from disk only; links are never followed (no network access from code). UTF-8 is tried first,
 then Windows-1252. Pages built by JavaScript after loading have little text in a saved file and
 give a warning.
+
+---
+
+## ADR-021 — Related notes by shared rare words
+
+**Status:** Accepted (19 Dec 2026)
+
+**Context:** The `review-me` skill should name connections between notes, but without
+embeddings (ADR-011) there is no similarity between two chunks.
+
+**Decision:** `KeywordIndex.related(chunk_id)` takes the chunk's eight terms with the highest
+term frequency x IDF and ranks the other chunks with BM25 on those terms. A result must share at
+least two of them, and exact copies (same content hash) are skipped. `run_related.py` prints the
+result, with the shared words, as text or `--json`. The skill reads it; no model runs in code.
+
+**Consequences:** Related means "uses the same rare words", not "means the same": notes that
+say the same thing in different words are not linked. Good enough to suggest connections, which
+the skill must still justify from the two named notes.

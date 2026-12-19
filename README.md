@@ -60,6 +60,7 @@ claude                         # open Claude Code here and ask
 | `python run_search.py "career goals" "career"` | keyword search; `--json` for Claude Code |
 | `python run_remember.py --topic Career "fact"` | save a dated memory and refresh the notes |
 | `python run_review.py` | duplicates and topics that may disagree |
+| `python run_related.py <chunk_id>` | notes most related to one chunk (shared rare words); `--json` |
 | `python run_topics.py` | knowledge map: every topic, size, date, thin topics |
 | `python run_eval.py` | hit rate @5 on `data/eval/questions.json` (private) |
 | `python run_digest.py --since 2026-12-18` | redacted digest of Claude Code conversations, for automatic capture |
