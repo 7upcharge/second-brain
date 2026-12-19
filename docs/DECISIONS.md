@@ -345,7 +345,7 @@ them.
 
 ---
 
-## ADR-020 — Word files with the standard library only
+## ADR-020 — Word and saved web pages with the standard library only
 
 **Status:** Accepted (19 Dec 2026)
 
@@ -362,3 +362,10 @@ and old `.doc` files are not read.
 
 **Consequences:** Cleaning, chunking, dates and search are unchanged. Word files with custom
 heading styles are read as plain paragraphs: still searchable, just in one larger section.
+
+**Addition — saved web pages:** `.html` / `.htm` files are read with `html.parser`. h1-h6 become
+headings, list items become bullets, `script`, `style`, `head` and similar tags are dropped, and
+the page `<title>` is the document title when the page has no leading heading. Files are read
+from disk only; links are never followed (no network access from code). UTF-8 is tried first,
+then Windows-1252. Pages built by JavaScript after loading have little text in a saved file and
+give a warning.

@@ -101,10 +101,12 @@ No LLM call in the code (ADR-011).
 - [x] Word files (`.docx`): read with `zipfile` + `xml.etree` only; Title and Heading 1-6
       styles become Markdown headings, list items become bullets, table rows become
       `a | b` lines (ADR-020)
+- [x] Saved web pages (`.html` / `.htm`): `html.parser` only; h1-h6 become headings, scripts and
+      styles are dropped; local files only, links are never followed (ADR-020)
 - [x] Notes in `.md` / `.markdown`; one output file per source, so `notes.md` and `notes.pdf` do
       not collide
 - [x] Keyword search (BM25) is the search (Phase 3)
-- [ ] Later, optional: web pages, project repositories, scanned PDFs (OCR)
+- [ ] Later, optional: fetching web pages from the network, project repositories, scanned PDFs (OCR)
 
 ## Phase 8 — Intelligent personal assistant  `[x]`
 

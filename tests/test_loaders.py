@@ -71,6 +71,8 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(file_type(Path("a.txt")), "text")
         self.assertEqual(file_type(Path("a.pdf")), "pdf")
         self.assertEqual(file_type(Path("a.docx")), "docx")
+        self.assertEqual(file_type(Path("a.HTM")), "html")
+        self.assertEqual(file_type(Path("a.html")), "html")
         self.assertEqual(file_type(Path("a.doc")), "unknown")
 
     def test_plain_text_gets_a_title(self):
@@ -127,6 +129,36 @@ class LoaderTests(unittest.TestCase):
             archive.writestr("other.txt", "x")
         with self.assertRaises(LoaderError):
             load_as_markdown(empty_zip)
+
+    def test_html_keeps_headings_and_drops_scripts_and_styles(self):
+        path = self.dir / "article.html"
+        path.write_text(
+            "<html><head><title>Saved page</title><style>p {color: red}</style></head>"
+            "<body><script>var secret = 1;</script><h1>Sleep habits</h1>"
+            "<p>Go to bed <b>early</b> &amp; wake up early.</p><h2>Tips</h2>"
+            "<ul><li>No screens</li><li>Read a book</li></ul><p># not a heading</p>"
+            "<table><tr><td>Mon</td><td>Run</td></tr></table></body></html>", encoding="utf-8")
+        lines = load_as_markdown(path).splitlines()
+        self.assertIn("# Sleep habits", lines)
+        self.assertIn("## Tips", lines)
+        self.assertIn("Go to bed early & wake up early.", lines)
+        self.assertIn("- No screens", lines)
+        self.assertIn("\\# not a heading", lines)
+        text = "\n".join(lines)
+        self.assertNotIn("secret", text)
+        self.assertNotIn("color", text)
+        self.assertIn("Mon", text)
+
+    def test_html_without_heading_uses_page_title(self):
+        path = self.dir / "page.htm"
+        path.write_text("<html><head><title>My page</title></head><body><p>Hello</p></body></html>",
+                        encoding="utf-8")
+        self.assertTrue(load_as_markdown(path).startswith("# My page\n"))
+
+    def test_html_in_windows_encoding_is_still_read(self):
+        path = self.dir / "old.html"
+        path.write_bytes("<p>caf\xe9 notes</p>".encode("latin-1"))
+        self.assertIn("café notes", load_as_markdown(path))
 
     def test_broken_pdf_raises_loader_error(self):
         path = self.dir / "broken.pdf"

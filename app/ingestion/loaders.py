@@ -6,6 +6,7 @@ Loaders: turn each supported file type into Markdown text for the chunker (ADR-0
                    any other text file becomes "# <file name>" plus its text
 - .pdf             one "## Page N" section per page (pypdf; no OCR for scanned pages)
 - .docx            Word headings become Markdown headings (standard library only)
+- .html / .htm     a page saved from the web: h1-h6 become headings; scripts and styles dropped
 
 Everything downstream (cleaning, chunking, dates, search) stays the same.
 """
@@ -13,6 +14,7 @@ Everything downstream (cleaning, chunking, dates, search) stays the same.
 import logging
 import re
 import zipfile
+from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree
 from typing import Dict, List, Tuple
@@ -20,8 +22,9 @@ from typing import Dict, List, Tuple
 logger = logging.getLogger(__name__)
 
 SUPPORTED_SUFFIXES = {".md": "markdown", ".markdown": "markdown", ".txt": "text", ".pdf": "pdf",
-                    ".docx": "docx"}
+                    ".docx": "docx", ".html": "html", ".htm": "html"}
 MAX_PDF_BYTES = 30 * 1024 * 1024
+MAX_HTML_BYTES = 10 * 1024 * 1024
 MAX_DOCX_BYTES = 30 * 1024 * 1024  # size of the file and of its unpacked text part
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -182,6 +185,87 @@ def docx_to_markdown(path: Path) -> str:
     return "\n".join(head + lines) + "\n"
 
 
+class _HtmlToMarkdown(HTMLParser):
+    """Collects the visible text of a page; h1-h6 become headings, li becomes a bullet."""
+
+    _SKIP = {"script", "style", "noscript", "template", "head", "svg"}
+    _BLOCK = {"p", "div", "br", "ul", "ol", "table", "tr", "section", "article", "blockquote",
+              "pre", "header", "footer", "nav", "main", "aside", "form"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.lines: List[str] = []
+        self.title = ""
+        self._buffer: List[str] = []
+        self._prefix = ""
+        self._skip_depth = 0
+        self._in_title = False
+
+    def _flush(self) -> None:
+        text = re.sub(r"\s+", " ", "".join(self._buffer)).strip()
+        self._buffer = []
+        if text and not self._prefix and text.startswith("#"):
+            text = "\\" + text  # plain text starting with "#" is not a heading
+        if text:
+            self.lines += ["", self._prefix + text]
+        self._prefix = ""
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        if tag == "title":
+            self._in_title = True
+        elif tag in self._SKIP:
+            self._skip_depth += 1
+        elif re.fullmatch(r"h[1-6]", tag):
+            self._flush()
+            self._prefix = "#" * int(tag[1]) + " "
+        elif tag == "li":
+            self._flush()
+            self._prefix = "- "
+        elif tag in self._BLOCK or tag in ("td", "th"):
+            self._flush()
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title":
+            self._in_title = False
+        elif tag in self._SKIP:
+            self._skip_depth = max(0, self._skip_depth - 1)
+        elif re.fullmatch(r"h[1-6]", tag) or tag in ("li", "td", "th") or tag in self._BLOCK:
+            self._flush()
+
+    def handle_data(self, data: str) -> None:
+        if self._in_title:
+            self.title += data
+        elif self._skip_depth == 0:
+            self._buffer.append(data)
+
+
+def html_to_markdown(path: Path) -> str:
+    """A saved web page as Markdown. Local files only: no link is ever followed."""
+    try:
+        if path.stat().st_size > MAX_HTML_BYTES:
+            raise LoaderError(f"{path} is larger than {MAX_HTML_BYTES // (1024 * 1024)} MB")
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise LoaderError(f"Cannot read {path}: {exc.strerror or exc}") from exc
+    try:
+        html = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        html = raw.decode("cp1252", errors="replace")  # old pages saved in a Windows encoding
+    parser = _HtmlToMarkdown()
+    parser.feed(html)
+    parser.close()
+    parser._flush()
+    if not parser.lines:
+        logger.warning("%s has no visible text", path.name)
+    first = parser.lines[1] if len(parser.lines) > 1 else ""
+    if first.startswith("# "):
+        head: List[str] = []
+    else:
+        title = re.sub(r"\s+", " ", parser.title).strip() or path.stem
+        head = [f"# {title}"]
+    return "\n".join(head + parser.lines) + "\n"
+
+
 def load_as_markdown(path: Path) -> str:
     """The file's content as Markdown text, ready for cleaning and chunking."""
     kind = file_type(path)
@@ -194,4 +278,6 @@ def load_as_markdown(path: Path) -> str:
         return pdf_to_markdown(path)
     if kind == "docx":
         return docx_to_markdown(path)
+    if kind == "html":
+        return html_to_markdown(path)
     raise LoaderError(f"Unsupported file type: {path.suffix}")

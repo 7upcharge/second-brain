@@ -21,7 +21,7 @@ into searches, reads the matching notes, and answers with sources and dates.
 ## How it works
 
 ```
-documents (.md .txt .pdf .docx, WhatsApp exports)
+documents (.md .txt .pdf .docx .html, WhatsApp exports)
   → loaders (everything becomes Markdown)  → clean → chunk by heading
   → metadata: stable id, content hash, heading path, "as of" date
   → data/processed/*.json

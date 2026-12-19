@@ -49,7 +49,7 @@ class IngestionPipeline:
 
     def discover_markdown_files(self) -> List[Path]:
         """
-        Detects all supported documents (.md, .markdown, .txt, .pdf, .docx) inside the documents
+        Detects all supported documents (.md, .markdown, .txt, .pdf, .docx, .html, .htm) inside the documents
         directory, including subdirectories. The name is kept for compatibility.
         """
         return self._discover(self.docs_dir)
