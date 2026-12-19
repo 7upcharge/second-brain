@@ -145,7 +145,7 @@ chunking, embedding model, or retrieval is judged against this — not by "it lo
 ## v1.0 additions
 
 - **Loaders** (`app/ingestion/loaders.py`): `.md`, `.txt` (WhatsApp exports grouped by day),
-  `.pdf` (one section per page) all become Markdown before cleaning and chunking (ADR-015).
+  `.pdf` (one section per page), `.docx` (Word headings kept) all become Markdown before cleaning and chunking (ADR-015).
 - **`as_of`** on every chunk: date from the deepest dated heading or the file name (ADR-013).
 - **Memory** (`app/memory/`): `remember.py` appends dated facts to
   `data/documents/memories/YYYY-MM.md`; `review.py` finds duplicates and same-topic pairs.

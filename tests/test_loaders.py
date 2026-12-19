@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 from app.ingestion.loaders import (LoaderError, file_type, load_as_markdown,
@@ -34,6 +35,22 @@ def tiny_pdf(page_texts):
     return out
 
 
+def tiny_docx(path, paragraphs, table=None):
+    """A minimal .docx: paragraphs are (style or None, text); table is a list of rows."""
+    ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    body = ""
+    for style, text in paragraphs:
+        ppr = f'<w:pPr><w:pStyle w:val="{style}"/></w:pPr>' if style else ""
+        body += f"<w:p>{ppr}<w:r><w:t>{text}</w:t></w:r></w:p>"
+    for row in table or []:
+        cells = "".join(f"<w:tc><w:p><w:r><w:t>{c}</w:t></w:r></w:p></w:tc>" for c in row)
+        body += f"<w:tbl><w:tr>{cells}</w:tr></w:tbl>"
+    xml = (f'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="{ns}">'
+           f"<w:body>{body}</w:body></w:document>")
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("word/document.xml", xml)
+
+
 WHATSAPP = """12/10/26, 9:41 PM - Asha: Are we meeting tomorrow?
 12/10/26, 9:42 PM - Ben: Yes, at the library.
 It opens at 9.
@@ -53,7 +70,8 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(file_type(Path("a.MD")), "markdown")
         self.assertEqual(file_type(Path("a.txt")), "text")
         self.assertEqual(file_type(Path("a.pdf")), "pdf")
-        self.assertEqual(file_type(Path("a.docx")), "unknown")
+        self.assertEqual(file_type(Path("a.docx")), "docx")
+        self.assertEqual(file_type(Path("a.doc")), "unknown")
 
     def test_plain_text_gets_a_title(self):
         path = self.dir / "reading-list.txt"
@@ -79,6 +97,37 @@ class LoaderTests(unittest.TestCase):
         self.assertIn("Gradient descent basics", md)
         self.assertIn("## Page 2", md)
 
+    def test_docx_headings_become_markdown_headings(self):
+        path = self.dir / "plan.docx"
+        tiny_docx(path, [("Title", "Study plan"), ("Heading1", "Goals"),
+                         (None, "Learn SQL this month."), ("Heading2", "Week 1"),
+                         (None, "# not a heading")],
+                  table=[["Mon", "Practice joins"]])
+        lines = load_as_markdown(path).splitlines()
+        self.assertIn("# Study plan", lines)
+        self.assertNotIn("# plan", lines)
+        self.assertIn("# Goals", lines)
+        self.assertIn("## Week 1", lines)
+        self.assertIn("Learn SQL this month.", lines)
+        self.assertIn("- Mon | Practice joins", lines)
+        self.assertIn("\\# not a heading", lines)
+
+    def test_docx_without_title_uses_file_name(self):
+        path = self.dir / "notes.docx"
+        tiny_docx(path, [(None, "Build a habit tracker."), ("Heading1", "Ideas")])
+        self.assertTrue(load_as_markdown(path).startswith("# notes"))
+
+    def test_broken_docx_raises_loader_error(self):
+        path = self.dir / "broken.docx"
+        path.write_bytes(b"not a zip")
+        with self.assertRaises(LoaderError):
+            load_as_markdown(path)
+        empty_zip = self.dir / "empty.docx"
+        with zipfile.ZipFile(empty_zip, "w") as archive:
+            archive.writestr("other.txt", "x")
+        with self.assertRaises(LoaderError):
+            load_as_markdown(empty_zip)
+
     def test_broken_pdf_raises_loader_error(self):
         path = self.dir / "broken.pdf"
         path.write_bytes(b"not a pdf at all")
@@ -92,11 +141,13 @@ class LoaderTests(unittest.TestCase):
         (docs / "notes.txt").write_text("I like tennis.\n", encoding="utf-8")
         (docs / "notes.pdf").write_bytes(tiny_pdf(["I like football"]))
         (docs / "chat.txt").write_text(WHATSAPP, encoding="utf-8")
-        (docs / "ignore.docx").write_bytes(b"x")
+        tiny_docx(docs / "plan.docx", [("Heading1", "Goals"), (None, "I like cycling.")])
+        (docs / "ignore.doc").write_bytes(b"x")
         summary = IngestionPipeline(docs_dir=str(docs), output_dir=str(out)).run()
-        self.assertEqual(summary["processed_files"], 4)
+        self.assertEqual(summary["processed_files"], 5)
         self.assertEqual(summary["failed_files"], [])
-        for name in ["notes.json", "notes.txt.json", "notes.pdf.json", "chat.txt.json"]:
+        for name in ["notes.json", "notes.txt.json", "notes.pdf.json", "chat.txt.json",
+                     "plan.docx.json"]:
             self.assertTrue((out / name).exists(), name)
         pdf_chunks = json.loads((out / "notes.pdf.json").read_text(encoding="utf-8"))
         self.assertEqual({c["file_type"] for c in pdf_chunks}, {"pdf"})

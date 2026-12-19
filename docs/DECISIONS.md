@@ -342,3 +342,23 @@ added to the evaluation set as correct.
 plain questions went from 15/20 to 16/20. Duplicates still exist on disk; only search ignores
 them.
 
+
+---
+
+## ADR-020 — Word files with the standard library only
+
+**Status:** Accepted (19 Dec 2026)
+
+**Context:** Notes and drafts often live in Word files. A `.docx` is a zip archive holding
+XML, so no new package is needed (ADR-015 added pypdf only because PDF cannot be read by hand).
+
+**Decision:** `docx_to_markdown` in `app/ingestion/loaders.py` reads `word/document.xml` with
+`zipfile` and `xml.etree`. Paragraph styles Title and Heading 1-6 become `#` headings, list
+paragraphs become `-` bullets, and table rows become `- a | b` lines. If the file does not start
+with a heading, its name becomes the title. A `#` at the start of plain text is escaped. Files
+or text parts over 30 MB are refused; a broken file raises `LoaderError` and the run continues.
+Only Heading styles with the standard English ids are recognised; text boxes, headers, footnotes
+and old `.doc` files are not read.
+
+**Consequences:** Cleaning, chunking, dates and search are unchanged. Word files with custom
+heading styles are read as plain paragraphs: still searchable, just in one larger section.

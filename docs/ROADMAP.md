@@ -98,10 +98,13 @@ No LLM call in the code (ADR-011).
 - [x] Text files and meeting transcripts saved as `.txt`
 - [x] Chat exports: WhatsApp `.txt` exports become one section per day; Markdown chat exports
       work as they are
+- [x] Word files (`.docx`): read with `zipfile` + `xml.etree` only; Title and Heading 1-6
+      styles become Markdown headings, list items become bullets, table rows become
+      `a | b` lines (ADR-020)
 - [x] Notes in `.md` / `.markdown`; one output file per source, so `notes.md` and `notes.pdf` do
       not collide
 - [x] Keyword search (BM25) is the search (Phase 3)
-- [ ] Later, optional: web pages, project repositories, scanned PDFs (OCR), Word files
+- [ ] Later, optional: web pages, project repositories, scanned PDFs (OCR)
 
 ## Phase 8 — Intelligent personal assistant  `[x]`
 

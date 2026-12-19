@@ -5,19 +5,27 @@ Loaders: turn each supported file type into Markdown text for the chunker (ADR-0
 - .txt             a WhatsApp chat export becomes one "## <date>" section per day;
                    any other text file becomes "# <file name>" plus its text
 - .pdf             one "## Page N" section per page (pypdf; no OCR for scanned pages)
+- .docx            Word headings become Markdown headings (standard library only)
 
 Everything downstream (cleaning, chunking, dates, search) stays the same.
 """
 
 import logging
 import re
+import zipfile
 from pathlib import Path
+from xml.etree import ElementTree
 from typing import Dict, List, Tuple
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_SUFFIXES = {".md": "markdown", ".markdown": "markdown", ".txt": "text", ".pdf": "pdf"}
+SUPPORTED_SUFFIXES = {".md": "markdown", ".markdown": "markdown", ".txt": "text", ".pdf": "pdf",
+                    ".docx": "docx"}
 MAX_PDF_BYTES = 30 * 1024 * 1024
+MAX_DOCX_BYTES = 30 * 1024 * 1024  # size of the file and of its unpacked text part
+
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_HEADING_STYLE = re.compile(r"^heading\s*([1-6])$", re.IGNORECASE)
 
 # "12/9/26, 9:41 PM - Name: message"  or  "[12/09/2026, 21:41:05] Name: message"
 _WHATSAPP_LINE = re.compile(
@@ -108,6 +116,72 @@ def pdf_to_markdown(path: Path) -> str:
     return "\n".join(parts) + "\n"
 
 
+def _docx_paragraph_text(paragraph: ElementTree.Element) -> str:
+    parts: List[str] = []
+    for node in paragraph.iter():
+        if node.tag == f"{_W}t" and node.text:
+            parts.append(node.text)
+        elif node.tag in (f"{_W}tab", f"{_W}br", f"{_W}cr"):
+            parts.append(" ")
+    return re.sub(r"\s+", " ", "".join(parts)).strip()
+
+
+def _docx_paragraph_to_markdown(paragraph: ElementTree.Element) -> str:
+    text = _docx_paragraph_text(paragraph)
+    if not text:
+        return ""
+    properties = paragraph.find(f"{_W}pPr")
+    style = properties.find(f"{_W}pStyle") if properties is not None else None
+    style_id = (style.get(f"{_W}val") if style is not None else "") or ""
+    if style_id.lower() == "title":
+        return f"# {text}"
+    match = _HEADING_STYLE.match(style_id)
+    if match:
+        return f"{'#' * int(match.group(1))} {text}"
+    if properties is not None and properties.find(f"{_W}numPr") is not None:
+        return f"- {text}"
+    # A "#" at the start of ordinary text is text, not a heading
+    return "\\" + text if text.startswith("#") else text
+
+
+def docx_to_markdown(path: Path) -> str:
+    """A Word file as Markdown: Heading styles become # headings, table rows become ' | ' lines."""
+    if path.stat().st_size > MAX_DOCX_BYTES:
+        raise LoaderError(f"{path} is larger than {MAX_DOCX_BYTES // (1024 * 1024)} MB")
+    try:
+        with zipfile.ZipFile(path) as archive:
+            info = archive.getinfo("word/document.xml")
+            if info.file_size > MAX_DOCX_BYTES:
+                raise LoaderError(f"{path} has a text part larger than "
+                                  f"{MAX_DOCX_BYTES // (1024 * 1024)} MB")
+            root = ElementTree.fromstring(archive.read(info))
+    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError) as exc:
+        raise LoaderError(f"{path} is not a readable Word (.docx) file: {exc}") from exc
+    except OSError as exc:
+        raise LoaderError(f"Cannot read {path}: {exc.strerror or exc}") from exc
+    body = root.find(f"{_W}body")
+    if body is None:
+        raise LoaderError(f"{path} has no document body")
+    lines: List[str] = []
+    for block in body:
+        if block.tag == f"{_W}p":
+            line = _docx_paragraph_to_markdown(block)
+            if line:
+                lines += ["", line]
+        elif block.tag == f"{_W}tbl":
+            for row in block.iter(f"{_W}tr"):
+                cells = [" ".join(filter(None, (_docx_paragraph_text(p)
+                                                for p in cell.iter(f"{_W}p"))))
+                         for cell in row.findall(f"{_W}tc")]
+                if any(cells):
+                    lines += ["", "- " + " | ".join(cells)]
+    if not lines:
+        logger.warning("%s has no text", path.name)
+    starts_with_title = len(lines) > 1 and lines[1].startswith("# ")
+    head = [] if starts_with_title else [f"# {path.stem}"]
+    return "\n".join(head + lines) + "\n"
+
+
 def load_as_markdown(path: Path) -> str:
     """The file's content as Markdown text, ready for cleaning and chunking."""
     kind = file_type(path)
@@ -118,4 +192,6 @@ def load_as_markdown(path: Path) -> str:
         return whatsapp_to_markdown(text, path.stem) or f"# {path.stem}\n\n{text}"
     if kind == "pdf":
         return pdf_to_markdown(path)
+    if kind == "docx":
+        return docx_to_markdown(path)
     raise LoaderError(f"Unsupported file type: {path.suffix}")
