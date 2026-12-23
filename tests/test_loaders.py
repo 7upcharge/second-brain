@@ -2,10 +2,12 @@ import json
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 from pathlib import Path
 
 from app.ingestion.loaders import (LoaderError, file_type, load_as_markdown,
                                    whatsapp_to_markdown)
+from app.ingestion import loaders
 from app.ingestion.pipeline import IngestionPipeline
 
 
@@ -159,6 +161,30 @@ class LoaderTests(unittest.TestCase):
         path = self.dir / "old.html"
         path.write_bytes("<p>caf\xe9 notes</p>".encode("latin-1"))
         self.assertIn("café notes", load_as_markdown(path))
+
+    def test_oversized_files_are_refused_with_a_clear_message(self):
+        one_mb = 1024 * 1024
+        big = b"x" * (one_mb + 1)
+        cases = [("MAX_PDF_BYTES", "big.pdf", big), ("MAX_HTML_BYTES", "big.html", big)]
+        for limit, name, data in cases:
+            path = self.dir / name
+            path.write_bytes(data)
+            with mock.patch.object(loaders, limit, one_mb):
+                with self.assertRaisesRegex(LoaderError, "larger than 1 MB"):
+                    load_as_markdown(path)
+        # a small .docx whose text part unpacks to more than the limit (a "zip bomb")
+        bomb = self.dir / "bomb.docx"
+        with zipfile.ZipFile(bomb, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("word/document.xml", "<a>" + "x" * (one_mb + 1) + "</a>")
+        self.assertLess(bomb.stat().st_size, one_mb)
+        with mock.patch.object(loaders, "MAX_DOCX_BYTES", one_mb):
+            with self.assertRaisesRegex(LoaderError, "text part larger than 1 MB"):
+                load_as_markdown(bomb)
+
+    def test_page_without_visible_text_still_gets_a_title(self):
+        path = self.dir / "blank.html"
+        path.write_text("<html><body><script>x = 1</script></body></html>", encoding="utf-8")
+        self.assertEqual(load_as_markdown(path), "# blank\n")
 
     def test_broken_pdf_raises_loader_error(self):
         path = self.dir / "broken.pdf"
