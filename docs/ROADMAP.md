@@ -87,6 +87,7 @@ No LLM call in the code (ADR-011).
 - [x] Writing new memories from conversations: `run_remember.py` and the `remember` skill save
       dated facts to `data/documents/memories/YYYY-MM.md`, skipping facts already saved
 - [x] Duplicate detection and conflict candidates: `run_review.py` and the `review-memory` skill
+- [x] Command tests for `run_remember.py` (save, duplicate, `--no-ingest`, `--auto`) and `run_review.py`
 - [x] Newer facts win: the `ask-second-brain` skill answers with the latest `as_of` fact first
 - [x] Relationships between memories: `run_related.py <chunk_id>` lists the most related other
       chunks (BM25 with the chunk's rarest words; copies skipped; `--json`); the `review-me`
