@@ -145,4 +145,6 @@ Goal: Second Brain stays up to date without the user typing "remember" (ADR-017,
 - [x] `run_remember.py --auto`: captured facts go to `data/documents/memories/auto/`
 - [x] A daily job on the laptop reads the digest, calendar and git history, and saves only
       lasting facts (set up outside this repository)
-
+- [x] Command tests for `run_digest.py` (date parsing, bad `--since`, empty folder) and `run_topics.py`
+      (text output, thin marker, empty folder); `run_digest.py` now sets UTF-8 output in its
+      `__main__` block like the other commands, so `main()` can be tested

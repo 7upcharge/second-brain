@@ -43,7 +43,6 @@ def main(argv: List[str] | None = None) -> int:
     except ValueError:
         parser.error("--since must look like 2026-12-18 or 2026-12-18T09:00")
     sessions = find_sessions(Path(args.projects_dir), since)
-    sys.stdout.reconfigure(encoding="utf-8")
     print(f"# Conversations since {since:%Y-%m-%d %H:%M} ({len(sessions)} found)\n")
     print(format_digest(sessions, args.max_chars))
     return 0
@@ -51,4 +50,6 @@ def main(argv: List[str] | None = None) -> int:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.WARNING)
+    # Windows pipes default to cp1252, which cannot print emoji or arrows in notes
+    sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
